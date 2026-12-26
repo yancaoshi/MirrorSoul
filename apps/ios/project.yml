@@ -1,0 +1,88 @@
+# XcodeGen spec. Regenerate with `xcodegen generate` (run in apps/ios/).
+# Status: ACTIVE client (native SwiftUI, iOS 26+). Flutter prototype archived in archive/flutter/.
+name: MirrorSoul
+options:
+  bundleIdPrefix: dev.lecode
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    from: "7.0.0"
+  # libsodium (ISC): Argon2id + secretstream for backups and the app-lock PIN (docs/BACKUP.md §4.2).
+  Sodium:
+    url: https://github.com/jedisct1/swift-sodium
+    from: "0.9.1"
+settings:
+  base:
+    DEVELOPMENT_TEAM: RW5JEVZB2T
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+targets:
+  MirrorSoul:
+    type: application
+    platform: iOS
+    sources:
+      - path: MirrorSoul
+        excludes:
+          - "**/*.md"
+      - path: MirrorSoul/Resources/Persona
+        buildPhase: resources
+        type: folder
+    dependencies:
+      - package: GRDB
+      - package: Sodium
+    settings:
+      base:
+        PRODUCT_NAME: MirrorSoul
+        PRODUCT_BUNDLE_IDENTIFIER: dev.lecode.mirrorsoul
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "MirrorSoul"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.lifestyle"
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "MirrorSoul uses Face ID to unlock the app, so only you can open it."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "MirrorSoul turns what you say into text on this device so it can be saved as records."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "MirrorSoul listens only while you hold a recording open, to turn your voice into records."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: dev.lecode.mirrorsoul.test
+          INFOPLIST_KEY_CFBundleDisplayName: "MirrorSoul α"
+    scheme:
+      testTargets:
+        - MirrorSoulTests
+        - MirrorSoulUITests
+  MirrorSoulUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MirrorSoulUITests
+    dependencies:
+      - target: MirrorSoul
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.lecode.mirrorsoul.uitests
+  MirrorSoulTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MirrorSoulTests
+    dependencies:
+      - target: MirrorSoul
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.lecode.mirrorsoul.tests

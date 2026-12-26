@@ -1,0 +1,274 @@
+import Foundation
+import GRDB
+
+/// Local SQLite store (SCHEMA.md). Phase 1 subset: categories, entries, conversations, messages.
+/// All access is synchronous and small; callers stay on the main actor.
+final class AppDatabase: @unchecked Sendable {
+    let dbQueue: DatabaseQueue
+    static let mainConversationID = "main"
+
+    init(_ dbQueue: DatabaseQueue) throws {
+        self.dbQueue = dbQueue
+        try Self.migrator.migrate(dbQueue)
+    }
+
+    /// The on-device database in Application Support.
+    static func openDefault() throws -> AppDatabase {
+        let fileManager = FileManager.default
+        let support = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let folder = support.appendingPathComponent("MirrorSoul", isDirectory: true)
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let path = folder.appendingPathComponent(AppConfig.Storage.databaseFileName).path
+        return try AppDatabase(try DatabaseQueue(path: path))
+    }
+
+    /// Empty in-memory database, for tests and previews.
+    static func inMemory() throws -> AppDatabase {
+        try AppDatabase(try DatabaseQueue())
+    }
+
+    // MARK: - Schema
+
+    static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE categories (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    key TEXT NOT NULL UNIQUE,
+                    name TEXT NOT NULL,
+                    icon TEXT NOT NULL,
+                    origin TEXT NOT NULL,
+                    sort INTEGER NOT NULL,
+                    data_schema TEXT,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE conversations (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    title TEXT,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                CREATE TABLE messages (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    face TEXT,
+                    status TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE INDEX idx_messages_conversation ON messages(conversation_id, created_at);
+                CREATE TABLE entries (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    category_id TEXT NOT NULL REFERENCES categories(id),
+                    title TEXT,
+                    body TEXT NOT NULL,
+                    data TEXT,
+                    occurred_at INTEGER NOT NULL,
+                    tz_offset_min INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    source_message_id TEXT REFERENCES messages(id) ON DELETE SET NULL,
+                    capture_id TEXT,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                CREATE INDEX idx_entries_category ON entries(category_id, occurred_at);
+                """)
+            try seed(db)
+        }
+        return migrator
+    }
+
+    /// Built-in categories and the single conversation. Category id = key for built-ins.
+    private static func seed(_ db: Database) throws {
+        let now = Date().unixMillis
+        for (index, category) in RecordCategory.allCases.enumerated() {
+            try db.execute(
+                sql: "INSERT OR IGNORE INTO categories (id, key, name, icon, origin, sort, created_at) VALUES (?, ?, ?, ?, 'builtin', ?, ?)",
+                arguments: [category.rawValue, category.rawValue, category.rawValue, category.symbol, index, now]
+            )
+        }
+        try db.execute(
+            sql: "INSERT OR IGNORE INTO conversations (id, created_at, updated_at) VALUES (?, ?, ?)",
+            arguments: [mainConversationID, now, now]
+        )
+    }
+
+    // MARK: - Entries
+
+    /// Records newest first; `nil` category = all records.
+    func entries(in category: RecordCategory? = nil) throws -> [RecordEntry] {
+        try dbQueue.read { db in
+            let rows: [Row]
+            if let category {
+                rows = try Row.fetchAll(db, sql: "SELECT * FROM entries WHERE category_id = ? ORDER BY occurred_at DESC, id DESC", arguments: [category.rawValue])
+            } else {
+                rows = try Row.fetchAll(db, sql: "SELECT * FROM entries ORDER BY occurred_at DESC, id DESC")
+            }
+            return rows.map(Self.entry(from:))
+        }
+    }
+
+    func entry(id: String) throws -> RecordEntry? {
+        try dbQueue.read { db in
+            try Row.fetchOne(db, sql: "SELECT * FROM entries WHERE id = ?", arguments: [id]).map(Self.entry(from:))
+        }
+    }
+
+    /// Number of records per category; every category is present.
+    func counts() throws -> [RecordCategory: Int] {
+        try dbQueue.read { db in
+            var result = Dictionary(uniqueKeysWithValues: RecordCategory.allCases.map { ($0, 0) })
+            let rows = try Row.fetchAll(db, sql: "SELECT category_id, COUNT(*) AS n FROM entries GROUP BY category_id")
+            for row in rows {
+                let key: String = row["category_id"]
+                let n: Int = row["n"]
+                result[RecordCategory.from(key: key), default: 0] += n
+            }
+            return result
+        }
+    }
+
+    /// Saves all drafts or none.
+    @discardableResult
+    /// `occurredAt` lets a record be written for an earlier day (calendar view); it defaults to `now`.
+    func add(_ drafts: [RecordDraft], source: EntrySource, captureID: String? = nil, sourceMessageID: String? = nil,
+             occurredAt: Date? = nil, now: Date = Date()) throws -> [RecordEntry] {
+        let happened = occurredAt ?? now
+        let offset = TimeZone.current.secondsFromGMT(for: happened) / 60
+        let entries = drafts.map { draft in
+            RecordEntry(
+                id: UUIDv7.make(date: now),
+                category: draft.category,
+                title: nil,
+                body: draft.body.trimmingCharacters(in: .whitespacesAndNewlines),
+                occurredAt: happened,
+                tzOffsetMinutes: offset,
+                source: source,
+                sourceMessageID: sourceMessageID,
+                captureID: captureID,
+                createdAt: now,
+                updatedAt: now
+            )
+        }
+        try dbQueue.write { db in
+            for entry in entries {
+                try db.execute(
+                    sql: """
+                    INSERT INTO entries (id, category_id, title, body, data, occurred_at, tz_offset_min, source, source_message_id, capture_id, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    arguments: [entry.id, entry.category.rawValue, entry.title, entry.body,
+                                entry.occurredAt.unixMillis, entry.tzOffsetMinutes, entry.source.rawValue,
+                                entry.sourceMessageID, entry.captureID, entry.createdAt.unixMillis, entry.updatedAt.unixMillis]
+                )
+            }
+        }
+        return entries
+    }
+
+    func updateEntry(id: String, body: String, category: RecordCategory, now: Date = Date()) throws {
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "UPDATE entries SET body = ?, category_id = ?, updated_at = ? WHERE id = ?",
+                arguments: [body.trimmingCharacters(in: .whitespacesAndNewlines), category.rawValue, now.unixMillis, id]
+            )
+        }
+    }
+
+    func deleteEntries(ids: [String]) throws {
+        guard !ids.isEmpty else { return }
+        try dbQueue.write { db in
+            for id in ids {
+                try db.execute(sql: "DELETE FROM entries WHERE id = ?", arguments: [id])
+            }
+        }
+    }
+
+    private static func entry(from row: Row) -> RecordEntry {
+        let categoryKey: String = row["category_id"]
+        let sourceRaw: String = row["source"]
+        let occurred: Int64 = row["occurred_at"]
+        let created: Int64 = row["created_at"]
+        let updated: Int64 = row["updated_at"]
+        return RecordEntry(
+            id: row["id"],
+            category: RecordCategory.from(key: categoryKey),
+            title: row["title"],
+            body: row["body"],
+            occurredAt: Date(unixMillis: occurred),
+            tzOffsetMinutes: row["tz_offset_min"],
+            source: EntrySource(rawValue: sourceRaw) ?? .manual,
+            sourceMessageID: row["source_message_id"],
+            captureID: row["capture_id"],
+            createdAt: Date(unixMillis: created),
+            updatedAt: Date(unixMillis: updated)
+        )
+    }
+
+    // MARK: - Messages (single conversation, PRD B5)
+
+    func messages(limit: Int? = nil) throws -> [StoredMessage] {
+        try dbQueue.read { db in
+            let rows: [Row]
+            if let limit {
+                rows = try Row.fetchAll(db, sql: """
+                    SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT ?)
+                    ORDER BY created_at ASC, id ASC
+                    """, arguments: [Self.mainConversationID, limit])
+            } else {
+                rows = try Row.fetchAll(db, sql: "SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC, id ASC", arguments: [Self.mainConversationID])
+            }
+            return rows.map(Self.message(from:))
+        }
+    }
+
+    @discardableResult
+    func addMessage(role: ChatRole, content: String, face: MirrorFace?, status: MessageStatus = .ok, now: Date = Date()) throws -> StoredMessage {
+        let message = StoredMessage(id: UUIDv7.make(date: now), role: role, content: content, face: face, status: status, createdAt: now)
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "INSERT INTO messages (id, conversation_id, role, content, face, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                arguments: [message.id, Self.mainConversationID, role.rawValue, content, face?.rawValue, status.rawValue, now.unixMillis]
+            )
+            try db.execute(sql: "UPDATE conversations SET updated_at = ? WHERE id = ?", arguments: [now.unixMillis, Self.mainConversationID])
+        }
+        return message
+    }
+
+    func setMessageStatus(id: String, status: MessageStatus) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE messages SET status = ? WHERE id = ?", arguments: [status.rawValue, id])
+        }
+    }
+
+    func deleteMessage(id: String) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM messages WHERE id = ?", arguments: [id])
+        }
+    }
+
+    private static func message(from row: Row) -> StoredMessage {
+        let roleRaw: String = row["role"]
+        let faceRaw: String? = row["face"]
+        let statusRaw: String = row["status"]
+        let created: Int64 = row["created_at"]
+        return StoredMessage(
+            id: row["id"],
+            role: ChatRole(rawValue: roleRaw) ?? .user,
+            content: row["content"],
+            face: faceRaw.flatMap(MirrorFace.init(rawValue:)),
+            status: MessageStatus(rawValue: statusRaw) ?? .ok,
+            createdAt: Date(unixMillis: created)
+        )
+    }
+
+    // MARK: - Delete all data (PRD D9)
+
+    func deleteEverything() throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM entries; DELETE FROM messages;")
+        }
+    }
+}

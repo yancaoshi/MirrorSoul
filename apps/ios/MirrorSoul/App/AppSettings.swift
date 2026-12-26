@@ -1,0 +1,78 @@
+import Foundation
+import Observation
+
+/// Non-secret preferences in UserDefaults (PRD §6.2). The API key is in the Keychain.
+@MainActor
+@Observable
+final class AppSettings {
+    private let defaults: UserDefaults
+
+    var onboardingDone: Bool { didSet { defaults.set(onboardingDone, forKey: AppConfig.Keys.onboardingDone) } }
+    /// Theme colour as a position on the rainbow, 0 (red) … 1 (violet).
+    var hue: Double { didSet { defaults.set(hue, forKey: AppConfig.Keys.hue) } }
+    var brightness: Brightness { didSet { defaults.set(brightness.rawValue, forKey: AppConfig.Keys.brightness) } }
+    var face: MirrorFace { didSet { defaults.set(face.rawValue, forKey: AppConfig.Keys.face) } }
+    var providerID: String { didSet { defaults.set(providerID, forKey: AppConfig.Keys.providerID) } }
+    var baseURL: String { didSet { defaults.set(baseURL, forKey: AppConfig.Keys.baseURL) } }
+    var model: String { didSet { defaults.set(model, forKey: AppConfig.Keys.model) } }
+    /// Faces the user has already seen the one-time explanation for.
+    var seenFaces: Set<String> { didSet { defaults.set(Array(seenFaces), forKey: "ms.seenFaces") } }
+    /// Providers the user agreed to send data to (PRD B3a). A new provider asks again.
+    var aiConsent: Set<String> { didSet { defaults.set(Array(aiConsent), forKey: AppConfig.Keys.aiConsent) } }
+
+    /// When the user last saved a full backup somewhere. Nil = never.
+    var lastBackupAt: Date? { didSet { defaults.set(lastBackupAt, forKey: AppConfig.Keys.lastBackupAt) } }
+
+    init(defaults: UserDefaults = .standard, catalog: LLMCatalog) {
+        self.defaults = defaults
+        onboardingDone = defaults.bool(forKey: AppConfig.Keys.onboardingDone)
+        hue = defaults.object(forKey: AppConfig.Keys.hue) as? Double ?? Spectrum.defaultPosition
+        brightness = Brightness(rawValue: defaults.string(forKey: AppConfig.Keys.brightness) ?? "") ?? .system
+        face = MirrorFace(rawValue: defaults.string(forKey: AppConfig.Keys.face) ?? "") ?? .honest
+        let provider = catalog.defaultProvider
+        providerID = defaults.string(forKey: AppConfig.Keys.providerID) ?? provider?.id ?? "custom"
+        baseURL = defaults.string(forKey: AppConfig.Keys.baseURL) ?? provider?.baseUrl ?? ""
+        model = defaults.string(forKey: AppConfig.Keys.model) ?? provider?.defaultModelId ?? ""
+        seenFaces = Set(defaults.stringArray(forKey: "ms.seenFaces") ?? [])
+        aiConsent = Set(defaults.stringArray(forKey: AppConfig.Keys.aiConsent) ?? [])
+        lastBackupAt = defaults.object(forKey: AppConfig.Keys.lastBackupAt) as? Date
+    }
+
+    /// Clears every preference (PRD D9).
+    func resetAll(catalog: LLMCatalog) {
+        let keys = [AppConfig.Keys.onboardingDone, AppConfig.Keys.hue, AppConfig.Keys.brightness, AppConfig.Keys.face,
+                    AppConfig.Keys.providerID, AppConfig.Keys.baseURL,
+                    AppConfig.Keys.model, "ms.seenFaces", AppConfig.Keys.aiConsent,
+                    AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt]
+        keys.forEach { defaults.removeObject(forKey: $0) }
+        let provider = catalog.defaultProvider
+        onboardingDone = false
+        hue = Spectrum.defaultPosition
+        brightness = .system
+        face = .honest
+        providerID = provider?.id ?? "custom"
+        baseURL = provider?.baseUrl ?? ""
+        model = provider?.defaultModelId ?? ""
+        seenFaces = []
+        aiConsent = []
+        lastBackupAt = nil
+    }
+
+    // MARK: Backup (docs/BACKUP.md §3): non-secret preferences only
+
+    var backupValue: BackupContent.Settings {
+        .init(hue: hue, brightness: brightness.rawValue, face: face.rawValue, providerId: providerID, baseUrl: baseURL,
+              model: model)
+    }
+
+    func apply(_ backup: BackupContent.Settings) {
+        hue = min(max(backup.hue, 0), 1)
+        brightness = Brightness(rawValue: backup.brightness) ?? .system
+        face = MirrorFace(rawValue: backup.face) ?? .honest
+        providerID = backup.providerId
+        baseURL = backup.baseUrl
+        model = backup.model
+        // A file may point at a different server: agree again before any words go there.
+        aiConsent = []
+    }
+}

@@ -1,0 +1,132 @@
+import SwiftUI
+
+/// Library tab (PRD B10): every category with its record count.
+struct LibraryView: View {
+    @Environment(AppModel.self) private var model
+    @State private var counts: [RecordCategory: Int] = [:]
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(RecordCategory.allCases) { category in
+                        NavigationLink(value: category) {
+                            CategoryCard(category: category, count: counts[category] ?? 0)
+                        }
+                        .buttonStyle(.pressableCard)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Warmth.background.ignoresSafeArea())
+            .navigationTitle(Text("Library"))
+            .navigationDestination(for: RecordCategory.self) { category in
+                CategoryView(category: category)
+            }
+            .task(id: model.revision) {
+                counts = (try? model.database.counts()) ?? [:]
+            }
+        }
+    }
+}
+
+private struct CategoryCard: View {
+    var category: RecordCategory
+    var count: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: category.symbol)
+                .font(.title3)
+                .foregroundStyle(category.tint)
+                .frame(width: 42, height: 42)
+                .background(category.tint.opacity(0.14), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(category.title)
+                    .font(.system(.headline, design: .serif))
+                    .foregroundStyle(.primary)
+                // A quiet count; an empty shelf says "empty", not "0".
+                Text(count == 0 ? LocalizedStringKey("Empty") : LocalizedStringKey("\(count) records"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .warmCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One category: its records plus an input bar scoped to it (UI_SPEC §4.4d).
+/// Statements become records in this category; asking questions comes with AI search (PRD B11).
+struct CategoryView: View {
+    var category: RecordCategory
+
+    @Environment(AppModel.self) private var model
+    @State private var input = ""
+    @State private var speaking = false
+    @State private var saving = false
+    @State private var savedCount = 0
+    @State private var saveFailed = false
+
+    var body: some View {
+        RecordListView(category: category, showsComposeButton: false)
+            .navigationTitle(Text(category.title))
+            .safeAreaInset(edge: .bottom) {
+                HStack(spacing: 8) {
+                    TextField(String(localized: "Add to \(String(localized: category.title))"), text: $input, axis: .vertical)
+                        .lineLimit(1...4)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(Warmth.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Warmth.line, lineWidth: 0.5))
+                        .onSubmit(add)
+                    if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button {
+                            speaking = true
+                        } label: {
+                            Image(systemName: "mic")
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel(Text("Speak"))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    } else {
+                        Button(action: add) {
+                            Image(systemName: "arrow.up")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.prominentCircle)
+                        .disabled(saving)
+                        .accessibilityLabel(Text("Add"))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.75), value: input.isEmpty)
+                .sensoryFeedback(.success, trigger: savedCount)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Warmth.background)
+            }
+            .saveFailedAlert($saveFailed)
+            .sheet(isPresented: $speaking) {
+                CaptureSheet(category: category)
+            }
+    }
+
+    private func add() {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        do {
+            _ = try model.database.add([RecordDraft(category: category, body: text)], source: .categoryInput)
+            input = ""
+            model.didChangeData()
+            savedCount += 1
+        } catch {
+            saveFailed = true // the words stay in the field
+        }
+    }
+}

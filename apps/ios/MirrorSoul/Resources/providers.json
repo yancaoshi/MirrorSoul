@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "defaultProviderId": "gemini",
+  "notes": {
+    "en": "Edit this file to add providers. All entries must speak OpenAI Chat Completions. Community catalogs are reference-only — MirrorSoul ships its own curated list.",
+    "zh": "可直接编辑本文件添加供应商。需兼容 OpenAI Chat Completions。社区目录仅作参考，应用内以本清单为准。"
+  },
+  "communityCatalogs": [
+    {
+      "name": "freellm-apis",
+      "url": "https://github.com/khushaljethava/freellm-apis",
+      "blurb": "Community OpenAI-compatible free provider directory (providers.json)."
+    },
+    {
+      "name": "free-llm-models",
+      "url": "https://github.com/open-free-llm-api/free-llm-models",
+      "blurb": "Curated free model metadata JSON."
+    }
+  ],
+  "providers": [
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "nameZh": "Google Gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "region": "global",
+      "defaultModelId": "gemini-3.8-flash",
+      "models": [
+        {
+          "id": "gemini-3.8-flash",
+          "label": "Gemini 3.8 Flash"
+        }
+      ]
+    },
+    {
+      "id": "dashscope",
+      "name": "Alibaba DashScope (Qwen)",
+      "nameZh": "阿里云百炼 / 通义千问",
+      "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "region": "cn",
+      "defaultModelId": "qwen-plus",
+      "models": [
+        {
+          "id": "qwen-plus",
+          "label": "Qwen Plus"
+        },
+        {
+          "id": "qwen-turbo",
+          "label": "Qwen Turbo"
+        },
+        {
+          "id": "qwen-max",
+          "label": "Qwen Max"
+        },
+        {
+          "id": "qwen-plus-latest",
+          "label": "Qwen Plus Latest"
+        }
+      ]
+    },
+    {
+      "id": "dashscope-intl",
+      "name": "DashScope International",
+      "nameZh": "阿里云百炼（国际）",
+      "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "region": "intl",
+      "defaultModelId": "qwen-plus",
+      "models": [
+        {
+          "id": "qwen-plus",
+          "label": "Qwen Plus"
+        },
+        {
+          "id": "qwen-turbo",
+          "label": "Qwen Turbo"
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "nameZh": "OpenAI",
+      "baseUrl": "https://api.openai.com/v1",
+      "region": "global",
+      "defaultModelId": "gpt-4o-mini",
+      "models": [
+        {
+          "id": "gpt-4o-mini",
+          "label": "GPT-4o mini"
+        },
+        {
+          "id": "gpt-4o",
+          "label": "GPT-4o"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "nameZh": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "region": "global",
+      "defaultModelId": "openai/gpt-4o-mini",
+      "models": [
+        {
+          "id": "openai/gpt-4o-mini",
+          "label": "GPT-4o mini"
+        },
+        {
+          "id": "qwen/qwen-2.5-72b-instruct",
+          "label": "Qwen2.5 72B"
+        }
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "Custom OpenAI-compatible",
+      "nameZh": "自定义兼容接口",
+      "baseUrl": "",
+      "region": "custom",
+      "defaultModelId": "",
+      "models": []
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode (apps/ios)
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+*.moved-aside
+*.hmap
+*.ipa
+timeline.xctimeline
+playground.xcworkspace
+
+# Flutter (apps/flutter) — also see archive/flutter/.gitignore
+archive/flutter/.dart_tool/
+archive/flutter/.packages
+archive/flutter/build/
+archive/flutter/.flutter-plugins
+archive/flutter/.flutter-plugins-dependencies
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.p8
+AuthKey_*.p8
+
+# Build
+apps/ios/build/
+archive/flutter/**/Pods/
+
+# iOS local secrets (Debug only)
+apps/ios/Secrets.xcconfig

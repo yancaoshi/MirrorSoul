@@ -65,14 +65,35 @@ struct CategoryView: View {
 
     @Environment(AppModel.self) private var model
     @State private var input = ""
+    @State private var showsCalendar = false
     @State private var speaking = false
     @State private var saving = false
     @State private var savedCount = 0
     @State private var saveFailed = false
 
     var body: some View {
-        RecordListView(category: category, showsComposeButton: false)
+        Group {
+            if showsCalendar {
+                RecordCalendarView(category: category, showsComposeButton: false)
+            } else if category == .ledger {
+                LedgerView()
+            } else {
+                RecordListView(category: category, showsComposeButton: false)
+            }
+        }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Picker("View", selection: $showsCalendar.animation(.smooth)) {
+                    Text("List").tag(false)
+                    Text("Calendar").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Warmth.background)
+                .sensoryFeedback(.selection, trigger: showsCalendar)
+            }
             .navigationTitle(Text(category.title))
+            .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 8) {
                     TextField(String(localized: "Add to \(String(localized: category.title))"), text: $input, axis: .vertical)

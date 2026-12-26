@@ -1,6 +1,6 @@
 # MirrorSoul
 
-A fully open-source (GPL-3.0), 100% local personal introspection & emotional companion — another self on your devices.
+A friend you can turn to when you don't know whom to tell. Open-source (GPL-3.0), local-first: talk it through, jot your days, keep them yours.
 
 **Your data is stored only on your device.** No cloud sync, no MirrorSoul servers, no web version. Talking to the mirror works through the model provider you configure (BYOK); encrypted backups and packs are created only when you make them, and you choose where they go. Native iPhone app first (SwiftUI); a native Android client later.
 

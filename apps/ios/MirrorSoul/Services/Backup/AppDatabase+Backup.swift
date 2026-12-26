@@ -46,6 +46,15 @@ extension AppDatabase {
                           face: $0["face"], status: $0["status"], createdAt: $0["created_at"])
                 }
             }
+            if selection == nil {
+                content.documents = try Row.fetchAll(db, sql: "SELECT * FROM documents ORDER BY key").map {
+                    .init(key: $0["key"], content: $0["content"], origin: $0["origin"], updatedAt: $0["updated_at"])
+                }
+                content.feedback = try Row.fetchAll(db, sql: "SELECT * FROM feedback ORDER BY created_at, id").map {
+                    .init(id: $0["id"], messageId: $0["message_id"], kind: $0["kind"], rating: $0["rating"], reasons: $0["reasons"],
+                          face: $0["face"], createdAt: $0["created_at"])
+                }
+            }
             content.settings = selection == nil ? settings : nil
             return content
         }
@@ -54,8 +63,17 @@ extension AppDatabase {
     /// Full restore: everything on the device is replaced, in one transaction. On any error nothing changes.
     func replaceAll(with content: BackupContent) throws {
         try dbQueue.write { db in
-            try db.execute(sql: "DELETE FROM entries; DELETE FROM messages;")
+            try db.execute(sql: "DELETE FROM documents; DELETE FROM feedback; DELETE FROM entries; DELETE FROM messages;")
+            for row in content.documents {
+                try db.execute(sql: "INSERT OR REPLACE INTO documents (key, content, origin, updated_at) VALUES (?, ?, ?, ?)",
+                               arguments: [row.key, row.content, row.origin, row.updatedAt])
+            }
             _ = try Self.insert(content, into: db)
+            for row in content.feedback {
+                let link = try row.messageId.flatMap { try String.fetchOne(db, sql: "SELECT id FROM messages WHERE id = ?", arguments: [$0]) }
+                try db.execute(sql: "INSERT OR IGNORE INTO feedback (id, message_id, kind, rating, reasons, face, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                               arguments: [row.id, link, row.kind, row.rating, row.reasons, row.face, row.createdAt])
+            }
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsRoute: String, Hashable {
-    case theme, model, backup, pack, manage, lock, deleteAll
+    case mirror, theme, paper, model, backup, pack, manage, lock, deleteAll
 }
 
 /// Settings (UI_SPEC §4.7): rows show current values, never explanations.
@@ -26,6 +26,10 @@ struct SettingsView: View {
         NavigationStack(path: $path) {
             Form {
                 Group {
+                    Section {
+                        row(.mirror, "Mirror", symbol: "sparkle") { Text(settings.face.title) }
+                    }
+
                     Section("Appearance") {
                         row(.theme, "Theme", symbol: "paintpalette") {
                             Circle()
@@ -33,6 +37,7 @@ struct SettingsView: View {
                                 .frame(width: 22, height: 22)
                                 .accessibilityLabel(Text(Spectrum.nearestStop(to: settings.hue).name))
                         }
+                        row(.paper, "Paper", symbol: "doc.richtext") { Text(settings.paper.title) }
                         Picker(selection: $settings.brightness) {
                             ForEach(Brightness.allCases) { option in
                                 Text(option.title).tag(option)
@@ -88,7 +93,9 @@ struct SettingsView: View {
 
     @ViewBuilder private func destination(_ route: SettingsRoute) -> some View {
         switch route {
+        case .mirror: MirrorSettingsView()
         case .theme: ThemePickerView()
+        case .paper: PaperSettingsView()
         case .model: ModelSettingsView(mode: .settings)
         case .backup: BackupView()
         case .pack: PackView()
@@ -99,6 +106,7 @@ struct SettingsView: View {
     }
 
     private var providerValue: String {
+        if model.usesHostedModel { return String(localized: "Built in") }
         guard model.hasAPIKey else { return String(localized: "Not connected") }
         let name = model.catalog.provider(id: settings.providerID)?.displayName(chinese: chinese) ?? settings.providerID
         return "\(name) · \(settings.model)"

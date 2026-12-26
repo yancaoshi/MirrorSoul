@@ -8,7 +8,7 @@ struct JournalView: View {
         NavigationStack {
             ZStack {
                 if showsCalendar {
-                    JournalCalendarView()
+                    RecordCalendarView()
                         .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 } else {
                     RecordListView(category: .journal)

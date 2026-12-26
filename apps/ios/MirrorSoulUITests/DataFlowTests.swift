@@ -103,6 +103,74 @@ final class DataFlowTests: XCTestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 6) == .completed
     }
 
+    func testFeedbackTeachesTheMirrorAndShowsInSettings() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-ms-skip-intro", "-ms-sample-talk", "-ms-tab", "talk",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["How did our last talk feel?"].waitForExistence(timeout: 10), "no check-in after a finished conversation")
+        snap("ui-checkin")
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.staticTexts["How did our last talk feel?"].waitForNonExistence(timeout: 5))
+        for reply in ["当众被说，那种委屈比批评本身还难受。", "你说已经很努力了，可那一刻好像谁都没看见。"] {
+            XCTAssertTrue(app.staticTexts[reply].waitForExistence(timeout: 5))
+            // One tap on the thumb under that reply: the replies are first, second in order.
+            app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("当众") ? 0 : 1).tap()
+            tap("Said too much")
+            if reply.hasPrefix("当众") { snap("ui-reasons") }
+            tap("Done")
+            XCTAssertTrue(app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("当众") ? 0 : 1).waitForExistence(timeout: 5))
+        }
+        app.tabBars.buttons["Settings"].tap()
+        let mirror = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mirror'")).firstMatch // "Mirror, Honest"
+        XCTAssertTrue(mirror.waitForExistence(timeout: 5))
+        mirror.tap()
+        XCTAssertTrue(app.staticTexts["Says less"].waitForExistence(timeout: 5), "two 'said too much' ratings should teach saying less")
+        snap("ui-mirror")
+    }
+
+    func testFirstRunShowsTheGuideOnceThenReachesTalk() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        for title in ["Talk with your mirror", "Jot by voice", "Journal and library", "Your data"] {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 8), "missing guide page \(title)")
+            if title != "Your data" { tap("Next") }
+        }
+        tap("Start")
+        // The open-source build has no model yet, so it asks for one; "Later" goes on to the app.
+        tap("Later")
+        XCTAssertTrue(app.tabBars.buttons["Talk"].waitForExistence(timeout: 8))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Talk"].waitForExistence(timeout: 8), "the guide must show only once")
+    }
+
+    func testLedgerColumnsFilterAndCalendarHasWeekMonthYear() {
+        launch(tab: "library")
+        let ledger = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ledger'")).firstMatch
+        XCTAssertTrue(ledger.waitForExistence(timeout: 8))
+        ledger.tap()
+        let spent = app.staticTexts["ledger.spent"]
+        XCTAssertTrue(spent.waitForExistence(timeout: 8))
+        XCTAssertTrue(waitFor(spent, label: "63"), spent.label) // 35 lunch + 28 coffee
+        snap("ui-ledger")
+        tap("ledger.column.date")
+        tap("This week")
+        snap("ui-ledger-week-filter")
+        tap("ledger.column.date")
+        tap("All time") // the sample coffee is two days old and may fall in last week
+        tap("ledger.column.category")
+        tap("Food")
+        XCTAssertTrue(waitFor(spent, label: "63"), spent.label) // both are food
+        tap("Calendar")
+        for period in ["Week", "Month", "Year"] {
+            tap(period)
+            sleep(1)
+            snap("ui-ledger-" + period.lowercased())
+        }
+    }
+
     private func enter(_ pin: String) {
         for digit in pin { tap(String(digit)) }
         Thread.sleep(forTimeInterval: 0.8)

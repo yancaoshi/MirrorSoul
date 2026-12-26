@@ -14,6 +14,8 @@ struct RecordEntry: Identifiable, Hashable, Sendable {
     var category: RecordCategory
     var title: String?
     var body: String
+    /// Columns for categories that have them (ledger), as JSON.
+    var data: String? = nil
     var occurredAt: Date
     var tzOffsetMinutes: Int
     var source: EntrySource
@@ -34,4 +36,5 @@ struct RecordEntry: Identifiable, Hashable, Sendable {
 struct RecordDraft: Hashable, Sendable {
     var category: RecordCategory
     var body: String
+    var data: String? = nil
 }

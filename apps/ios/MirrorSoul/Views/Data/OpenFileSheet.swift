@@ -28,7 +28,7 @@ struct OpenFileSheet: View {
                         summary
                     case .replaced:
                         StatusBlock(symbol: "checkmark.circle", title: "Everything is back.",
-                                    detail: model.hasAPIKey ? "What was here before is kept for 7 days. You can undo this in Backup." : "What was here before is kept for 7 days. Connect your model again to talk.")
+                                    detail: model.canTalk ? "What was here before is kept for 7 days. You can undo this in Backup." : "What was here before is kept for 7 days. Connect your model again to talk.")
                     case .merged:
                         StatusBlock(symbol: "checkmark.circle", title: "Added to your records.",
                                     detail: "\(merged.added) new · \(merged.updated) updated · \(merged.unchanged) already here")

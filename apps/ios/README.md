@@ -43,6 +43,7 @@ Debug builds only (`App/DeveloperLaunchOptions.swift`, wrapped in `#if DEBUG`); 
 | `-ms-reset` | Delete all local data first (clean install state) |
 | `-ms-skip-intro` | Skip the first run |
 | `-ms-sample-data` | Add sample records (today and a few earlier days) when the store is empty |
+| `-ms-sample-talk` | Add a conversation that ended 35 minutes ago (shows the check-in card; replies to rate) |
 | `-ms-isolated <name>` | Throwaway data: in-memory records, separate preferences, API key, PIN and pre-restore copy. The same name keeps preferences and PIN across relaunches. The real data is never opened |
 | `-ms-tab talk\|journal\|library\|settings` | Open on that tab (anything else opens Talk) |
 | `-ms-open <screen>` | With `-ms-tab settings`: open `theme`, `model`, `backup`, `pack`, `manage`, `lock` or `deleteAll` |

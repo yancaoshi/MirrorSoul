@@ -7,6 +7,7 @@ import Foundation
 /// - `-ms-reset`: start from a clean install state (deletes all local data).
 /// - `-ms-skip-intro`: go straight to the tab bar.
 /// - `-ms-sample-data`: add a few sample records when the store is empty.
+/// - `-ms-sample-talk`: add a short conversation that ended 35 minutes ago (check-in card, rating replies).
 @MainActor
 enum DeveloperLaunchOptions {
     static func apply(to model: AppModel, arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -21,6 +22,14 @@ enum DeveloperLaunchOptions {
         }
         if arguments.contains("-ms-skip-intro") {
             model.settings.onboardingDone = true
+        }
+        if arguments.contains("-ms-sample-talk"), (try? model.database.messages().isEmpty) ?? false {
+            // A conversation that ended 35 minutes ago: enough for the check-in card and for rating replies.
+            for (index, (role, text)) in sampleTalk.enumerated() {
+                _ = try? model.database.addMessage(role: role, content: text, face: .honest,
+                                                   now: Date().addingTimeInterval(TimeInterval(-40 * 60 + index * 60)))
+            }
+            model.didChangeData()
         }
         if arguments.contains("-ms-sample-data"), (try? model.database.entries().isEmpty) ?? false {
             _ = try? model.database.add(sampleRecords, source: .manual)
@@ -46,6 +55,11 @@ enum DeveloperLaunchOptions {
         return model
     }
 
+    /// `-ms-guide-page 0…3`: open the first-run guide on that page.
+    static var guidePage: Int? {
+        value(after: "-ms-guide-page", in: ProcessInfo.processInfo.arguments).flatMap(Int.init)
+    }
+
     private static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
@@ -69,6 +83,15 @@ enum DeveloperLaunchOptions {
         (2, [RecordDraft(category: .ledger, body: "咖啡 28"), RecordDraft(category: .sleep, body: "睡了七个半小时，醒来很轻松")]),
         (4, [RecordDraft(category: .journal, body: "第一次把想法讲给别人听，对方没有打断我。"), RecordDraft(category: .people, body: "小林喜欢不加糖的拿铁"), RecordDraft(category: .ideas, body: "做一个只给自己看的年度回顾")]),
         (6, [RecordDraft(category: .health, body: "跑步三公里，膝盖有点酸")])
+    ]
+
+    static let sampleTalk: [(ChatRole, String)] = [
+        (.user, "今天又被领导当众批评了。"),
+        (.assistant, "当众被说，那种委屈比批评本身还难受。"),
+        (.user, "我其实已经很努力了。"),
+        (.assistant, "你说已经很努力了，可那一刻好像谁都没看见。"),
+        (.user, "算了，明天还得上班。"),
+        (.assistant, "嗯，先把今天放下。明天的事明天再说。")
     ]
 
     static let sampleRecords: [RecordDraft] = [

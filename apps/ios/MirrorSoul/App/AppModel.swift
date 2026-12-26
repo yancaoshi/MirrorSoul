@@ -51,8 +51,20 @@ final class AppModel {
         hasAPIKey = !trimmed.isEmpty
     }
 
-    /// Current model settings, or nil when not connected.
+    /// No key of their own, but the official build's default model can answer.
+    var usesHostedModel: Bool { !hasAPIKey && HostedModel.isAvailable }
+
+    /// Whether Talk and sorting can reach a model at all.
+    var canTalk: Bool { hasAPIKey || HostedModel.isAvailable }
+
+    /// The client for the model in use: the user's provider, or the default model.
+    var chatClient: ChatCompletionsClient {
+        usesHostedModel ? (HostedModel.client ?? client) : client
+    }
+
+    /// Current model settings, or nil when not connected. The default model needs none (placeholder).
     var llmConfig: LLMConfig? {
+        if usesHostedModel { return LLMConfig(baseURL: URL(string: "https://default-model.invalid")!, model: "default", apiKey: "") }
         let key = apiKey
         guard !key.isEmpty, let url = URL(string: settings.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)),
               url.scheme != nil, !settings.model.isEmpty
@@ -64,21 +76,25 @@ final class AppModel {
 
     /// The provider's display name, for consent copy.
     var providerName: String {
+        if usesHostedModel { return HostedModel.providerName }
         let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") ?? false
         return catalog.provider(id: settings.providerID)?.displayName(chinese: chinese) ?? settings.baseURL
     }
 
     /// True once the user agreed to send their words to the current provider.
-    var hasAIConsent: Bool { settings.aiConsent.contains(settings.providerID) }
+    var hasAIConsent: Bool { settings.aiConsent.contains(consentKey) }
 
-    func grantAIConsent() { settings.aiConsent.insert(settings.providerID) }
+    func grantAIConsent() { settings.aiConsent.insert(consentKey) }
+
+    /// Consent belongs to whoever receives the words: the user's provider, or the default model.
+    private var consentKey: String { usesHostedModel ? "default-model" : settings.providerID }
 
     /// Model settings for anything that carries the user's own words: nil until they agreed.
     var consentedLLMConfig: LLMConfig? { hasAIConsent ? llmConfig : nil }
 
     var captureService: CaptureService {
         let config = consentedLLMConfig
-        let classifier = LLMRecordClassifier(client: client, config: { config })
+        let classifier = LLMRecordClassifier(client: chatClient, config: { config })
         return CaptureService(database: database, classifier: classifier)
     }
 
@@ -129,6 +145,33 @@ final class AppModel {
         try database.replaceAll(with: before)
         if let saved = before.settings { settings.apply(saved) }
         safetySnapshot.delete()
+        didChangeData()
+    }
+
+    // MARK: How to talk with this person (PRD B13)
+
+    /// True while a new note is being written, so only one runs at a time.
+    private(set) var isUpdatingUnderstanding = false
+
+    /// After feedback: if enough has arrived, ask the model for an updated "how to talk with this person".
+    /// Quiet on failure: the old note stays and the next feedback tries again.
+    func updateUnderstandingIfDue(now: Date = Date()) async {
+        guard !isUpdatingUnderstanding, let config = consentedLLMConfig,
+              let feedback = try? database.feedback(),
+              Understanding.isDue(feedback: feedback, lastUpdate: (try? database.document(.understanding))?.updatedAt, now: now)
+        else { return }
+        let instructions = Understanding.instructions()
+        guard !instructions.isEmpty else { return }
+        isUpdatingUnderstanding = true
+        defer { isUpdatingUnderstanding = false }
+        let evidence = Understanding.evidence(feedback: feedback, messages: (try? database.messages()) ?? [],
+                                              userNote: (try? database.document(.userNote))?.content,
+                                              previous: (try? database.document(.understanding))?.content)
+        guard let reply = try? await chatClient.complete([LLMMessage(role: "system", content: instructions),
+                                                          LLMMessage(role: "user", content: evidence)],
+                                                         config: config, temperature: 0.3),
+              let note = Understanding.parse(reply) else { return }
+        try? database.replaceUnderstanding(with: note, now: now)
         didChangeData()
     }
 

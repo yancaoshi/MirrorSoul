@@ -8,9 +8,16 @@ struct ComposeView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.colorScheme) private var scheme
+    @State private var choosingPaper = false
     @State private var text = ""
     @State private var saveFailed = false
     @FocusState private var focused: Bool
+
+    private var paper: JournalPaper? {
+        category == .journal ? settings.paper.resolved(dark: scheme == .dark) : nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -18,14 +25,31 @@ struct ComposeView: View {
                 .font(.system(.body, design: .serif))
                 .lineSpacing(8)
                 .focused($focused)
+                .foregroundStyle(paper?.ink ?? Color.primary)
                 .padding(20)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(Warmth.background.ignoresSafeArea())
+                .background {
+                    if let paper { PaperBackground(paper: paper) } else { Warmth.background.ignoresSafeArea() }
+                }
+                .environment(\.colorScheme, paper?.scheme ?? scheme)
                 .navigationTitle(Text(category.title))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                    }
+                    if paper != nil {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                choosingPaper.toggle()
+                            } label: {
+                                Image(systemName: "doc.richtext")
+                            }
+                            .accessibilityLabel(Text("Paper"))
+                            .popover(isPresented: $choosingPaper) {
+                                PaperPicker().padding(16).frame(width: 320).presentationCompactAdaptation(.popover)
+                            }
+                        }
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { save() }

@@ -77,6 +77,32 @@ final class AppDatabase: @unchecked Sendable {
                 """)
             try seed(db)
         }
+        // How replies felt to the user (Talk feedback). Local only; included in full backups.
+        migrator.registerMigration("v2-feedback") { db in
+            try db.execute(sql: """
+                CREATE TABLE feedback (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    message_id TEXT REFERENCES messages(id) ON DELETE SET NULL,
+                    kind TEXT NOT NULL,
+                    rating TEXT NOT NULL,
+                    reasons TEXT NOT NULL DEFAULT '',
+                    face TEXT,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE INDEX idx_feedback_created ON feedback(created_at);
+                """)
+        }
+        // Texts that shape the mirror (SCHEMA §3.6): what the user tells it, what it learned. Full backups only.
+        migrator.registerMigration("v3-documents") { db in
+            try db.execute(sql: """
+                CREATE TABLE documents (
+                    key TEXT PRIMARY KEY NOT NULL,
+                    content TEXT NOT NULL,
+                    origin TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                """)
+        }
         return migrator
     }
 
@@ -143,6 +169,7 @@ final class AppDatabase: @unchecked Sendable {
                 category: draft.category,
                 title: nil,
                 body: draft.body.trimmingCharacters(in: .whitespacesAndNewlines),
+                data: draft.data,
                 occurredAt: happened,
                 tzOffsetMinutes: offset,
                 source: source,
@@ -157,9 +184,9 @@ final class AppDatabase: @unchecked Sendable {
                 try db.execute(
                     sql: """
                     INSERT INTO entries (id, category_id, title, body, data, occurred_at, tz_offset_min, source, source_message_id, capture_id, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    arguments: [entry.id, entry.category.rawValue, entry.title, entry.body,
+                    arguments: [entry.id, entry.category.rawValue, entry.title, entry.body, entry.data,
                                 entry.occurredAt.unixMillis, entry.tzOffsetMinutes, entry.source.rawValue,
                                 entry.sourceMessageID, entry.captureID, entry.createdAt.unixMillis, entry.updatedAt.unixMillis]
                 )
@@ -168,11 +195,12 @@ final class AppDatabase: @unchecked Sendable {
         return entries
     }
 
-    func updateEntry(id: String, body: String, category: RecordCategory, now: Date = Date()) throws {
+    /// `data` nil means "read the columns from the text again".
+    func updateEntry(id: String, body: String, category: RecordCategory, data: String? = nil, now: Date = Date()) throws {
         try dbQueue.write { db in
             try db.execute(
-                sql: "UPDATE entries SET body = ?, category_id = ?, updated_at = ? WHERE id = ?",
-                arguments: [body.trimmingCharacters(in: .whitespacesAndNewlines), category.rawValue, now.unixMillis, id]
+                sql: "UPDATE entries SET body = ?, category_id = ?, data = ?, updated_at = ? WHERE id = ?",
+                arguments: [body.trimmingCharacters(in: .whitespacesAndNewlines), category.rawValue, data, now.unixMillis, id]
             )
         }
     }
@@ -197,6 +225,7 @@ final class AppDatabase: @unchecked Sendable {
             category: RecordCategory.from(key: categoryKey),
             title: row["title"],
             body: row["body"],
+            data: row["data"],
             occurredAt: Date(unixMillis: occurred),
             tzOffsetMinutes: row["tz_offset_min"],
             source: EntrySource(rawValue: sourceRaw) ?? .manual,
@@ -264,11 +293,57 @@ final class AppDatabase: @unchecked Sendable {
         )
     }
 
+    // MARK: - Feedback (Talk)
+
+    @discardableResult
+    func addFeedback(messageID: String?, kind: FeedbackKind, rating: FeedbackRating, reasons: [FeedbackReason],
+                     face: MirrorFace?, now: Date = Date()) throws -> Feedback {
+        let item = Feedback(id: UUIDv7.make(date: now), messageID: messageID, kind: kind, rating: rating,
+                            reasons: reasons, face: face, createdAt: now)
+        try dbQueue.write { db in
+            // One rating per reply and kind: a new one replaces the old.
+            if let messageID {
+                try db.execute(sql: "DELETE FROM feedback WHERE message_id = ? AND kind = ?", arguments: [messageID, kind.rawValue])
+            }
+            try db.execute(sql: "INSERT INTO feedback (id, message_id, kind, rating, reasons, face, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           arguments: [item.id, messageID, kind.rawValue, rating.rawValue, reasons.map(\.rawValue).joined(separator: ","),
+                                       face?.rawValue, now.unixMillis])
+        }
+        return item
+    }
+
+    /// A second tap on the chosen thumb takes the rating back.
+    func removeFeedback(messageID: String, kind: FeedbackKind) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM feedback WHERE message_id = ? AND kind = ?", arguments: [messageID, kind.rawValue])
+        }
+    }
+
+    func feedback() throws -> [Feedback] {
+        try dbQueue.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM feedback ORDER BY created_at, id").map(Self.feedback(from:))
+        }
+    }
+
+    /// Forget what the mirror learned: the feedback goes, the conversation stays.
+    func deleteFeedback() throws {
+        try dbQueue.write { db in try db.execute(sql: "DELETE FROM feedback") }
+    }
+
+    static func feedback(from row: Row) -> Feedback {
+        let kind: String = row["kind"], rating: String = row["rating"], reasons: String = row["reasons"]
+        let face: String? = row["face"], created: Int64 = row["created_at"]
+        return Feedback(id: row["id"], messageID: row["message_id"], kind: FeedbackKind(rawValue: kind) ?? .reply,
+                        rating: FeedbackRating(rawValue: rating) ?? .okay,
+                        reasons: reasons.split(separator: ",").compactMap { FeedbackReason(stored: String($0)) },
+                        face: face.flatMap(MirrorFace.init(rawValue:)), createdAt: Date(unixMillis: created))
+    }
+
     // MARK: - Delete all data (PRD D9)
 
     func deleteEverything() throws {
         try dbQueue.write { db in
-            try db.execute(sql: "DELETE FROM entries; DELETE FROM messages;")
+            try db.execute(sql: "DELETE FROM documents; DELETE FROM feedback; DELETE FROM entries; DELETE FROM messages;")
         }
     }
 }

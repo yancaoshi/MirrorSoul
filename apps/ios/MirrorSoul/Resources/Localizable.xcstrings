@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ from here": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从这里起是%@"
-          }
-        }
-      }
-    },
     "%@ replied": {
       "localizations": {
         "zh-Hans": {
@@ -27,6 +17,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 选一个地方存放。"
+          }
+        }
+      }
+    },
+    "%lld categories": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个类别"
           }
         }
       }
@@ -115,6 +115,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 天"
+          }
+        }
+      }
+    },
+    "A PIN or Face ID to open the app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开应用需要 PIN 或面容 ID。"
+          }
+        }
+      }
+    },
+    "A friend to turn to when you don't know who to tell.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不知道该跟谁说的时候，可以找它。"
+          }
+        }
+      }
+    },
+    "A passphrase-encrypted file you can restore on a new phone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成口令加密的备份文件，换手机时可以恢复。"
           }
         }
       }
@@ -219,6 +249,16 @@
         }
       }
     },
+    "All time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部时间"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "zh-Hans": {
@@ -229,12 +269,12 @@
         }
       }
     },
-    "Another self to talk to — honest, not cheerful.": {
+    "Amount": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另一个可以说话的自己——坦诚，而不是讨好。"
+            "value": "金额"
           }
         }
       }
@@ -295,6 +335,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "格式"
+          }
+        }
+      }
+    },
+    "Asks the questions you tend to avoid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问你常常回避的问题。"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
           }
         }
       }
@@ -397,6 +457,16 @@
         }
       }
     },
+    "Built in": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置"
+          }
+        }
+      }
+    },
     "Calendar": {
       "localizations": {
         "zh-Hans": {
@@ -437,22 +507,22 @@
         }
       }
     },
-    "Challenge asks the questions you avoid.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "追问会问你一直回避的问题。"
-          }
-        }
-      }
-    },
     "Change PIN": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "更换 PIN"
+          }
+        }
+      }
+    },
+    "Chat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
           }
         }
       }
@@ -557,6 +627,16 @@
         }
       }
     },
+    "Cream": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "素笺"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "zh-Hans": {
@@ -593,6 +673,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        }
+      }
+    },
+    "Dates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期范围"
           }
         }
       }
@@ -715,6 +815,16 @@
         }
       }
     },
+    "Eight categories, each with its own records and input bar.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "八个类别，各有自己的记录和输入框。"
+          }
+        }
+      }
+    },
     "Empty": {
       "localizations": {
         "zh-Hans": {
@@ -765,12 +875,72 @@
         }
       }
     },
+    "Expense": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出"
+          }
+        }
+      }
+    },
+    "Export chosen categories or dates, or search and delete.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按类别或日期导出一部分，或搜索后删除。"
+          }
+        }
+      }
+    },
     "Fair": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "尚可"
+          }
+        }
+      }
+    },
+    "Felt right": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说到心里了"
+          }
+        }
+      }
+    },
+    "Food": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餐饮"
+          }
+        }
+      }
+    },
+    "For example: don't go easy on me about work.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比如：工作上的事别对我太客气。"
+          }
+        }
+      }
+    },
+    "Forget what it learned?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忘掉它学到的？"
           }
         }
       }
@@ -825,6 +995,16 @@
         }
       }
     },
+    "From your ratings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你的评价"
+          }
+        }
+      }
+    },
     "Generate": {
       "localizations": {
         "zh-Hans": {
@@ -845,12 +1025,22 @@
         }
       }
     },
-    "Gentle listens and doesn't advise.": {
+    "Gentle, Honest or Challenge, in Settings → Mirror.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "陪伴只倾听，不给建议。"
+            "value": "陪伴、直言、追问，在“设置 → 镜子”里选择。"
+          }
+        }
+      }
+    },
+    "Gentler": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更温和"
           }
         }
       }
@@ -925,6 +1115,16 @@
         }
       }
     },
+    "Helped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有帮助"
+          }
+        }
+      }
+    },
     "Hide": {
       "localizations": {
         "zh-Hans": {
@@ -945,6 +1145,16 @@
         }
       }
     },
+    "Home": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "居家"
+          }
+        }
+      }
+    },
     "Honest": {
       "localizations": {
         "zh-Hans": {
@@ -955,12 +1165,22 @@
         }
       }
     },
-    "Honest reflects your own patterns back, plainly.": {
+    "How did our last talk feel?": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "直言会把你自己的规律平实地照给你看。"
+            "value": "上次聊完，感觉怎么样？"
+          }
+        }
+      }
+    },
+    "How it talks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说话方式"
           }
         }
       }
@@ -1015,6 +1235,46 @@
         }
       }
     },
+    "Income": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收入"
+          }
+        }
+      }
+    },
+    "Income %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收入 %@"
+          }
+        }
+      }
+    },
+    "It reads this before every conversation, and it always comes first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次谈心前它都会先读这段话，而且以它为准。"
+          }
+        }
+      }
+    },
+    "It writes this from your feedback once there is enough.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等反馈足够多了，它会根据你的反馈写下这段话。"
+          }
+        }
+      }
+    },
     "Jot": {
       "localizations": {
         "zh-Hans": {
@@ -1025,12 +1285,42 @@
         }
       }
     },
+    "Jot by voice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音随记"
+          }
+        }
+      }
+    },
     "Journal": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "日记"
+          }
+        }
+      }
+    },
+    "Journal and library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日记与类别"
+          }
+        }
+      }
+    },
+    "Journal, ledger, mood, sleep and more. One sentence can become several records.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分入日记、账本、心情、睡眠等类别，一句话可以拆成多条记录。"
           }
         }
       }
@@ -1085,12 +1375,42 @@
         }
       }
     },
+    "Kind": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收支"
+          }
+        }
+      }
+    },
+    "Kraft": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牛皮纸"
+          }
+        }
+      }
+    },
     "Language": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "语言"
+          }
+        }
+      }
+    },
+    "Largest first": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金额从高到低"
           }
         }
       }
@@ -1111,6 +1431,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本"
+          }
+        }
+      }
+    },
+    "Leisure": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "娱乐"
           }
         }
       }
@@ -1155,12 +1485,32 @@
         }
       }
     },
+    "List and search": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表与搜索"
+          }
+        }
+      }
+    },
     "Listening…": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在听…"
+          }
+        }
+      }
+    },
+    "Listens and keeps you company. No advice.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "倾听和陪伴，不给建议。"
           }
         }
       }
@@ -1181,6 +1531,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在上锁…"
+          }
+        }
+      }
+    },
+    "Look back at what you recorded.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回看你记下的内容。"
           }
         }
       }
@@ -1215,6 +1575,16 @@
         }
       }
     },
+    "Medical": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "医疗"
+          }
+        }
+      }
+    },
     "Message": {
       "localizations": {
         "zh-Hans": {
@@ -1245,22 +1615,22 @@
         }
       }
     },
+    "Midnight": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "墨夜"
+          }
+        }
+      }
+    },
     "Mirror": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "镜子"
-          }
-        }
-      }
-    },
-    "Mirror face": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "镜子模式"
           }
         }
       }
@@ -1285,6 +1655,16 @@
         }
       }
     },
+    "Missed the point": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没说到点上"
+          }
+        }
+      }
+    },
     "Model": {
       "localizations": {
         "zh-Hans": {
@@ -1295,12 +1675,52 @@
         }
       }
     },
+    "Month": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        }
+      }
+    },
     "Mood": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "心情"
+          }
+        }
+      }
+    },
+    "More direct": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更直接"
+          }
+        }
+      }
+    },
+    "More sincere": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更真诚"
+          }
+        }
+      }
+    },
+    "More specific": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更具体"
           }
         }
       }
@@ -1325,12 +1745,22 @@
         }
       }
     },
-    "Next month": {
+    "Newest first": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下个月"
+            "value": "从新到旧"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
           }
         }
       }
@@ -1385,6 +1815,36 @@
         }
       }
     },
+    "Not now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        }
+      }
+    },
+    "Not quite": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不太对"
+          }
+        }
+      }
+    },
+    "Not really": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不太好"
+          }
+        }
+      }
+    },
     "Not saved": {
       "localizations": {
         "zh-Hans": {
@@ -1415,6 +1875,26 @@
         }
       }
     },
+    "Not sincere": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不够真诚"
+          }
+        }
+      }
+    },
+    "Nothing matches these filters": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有符合条件的记录"
+          }
+        }
+      }
+    },
     "Nothing on this day": {
       "localizations": {
         "zh-Hans": {
@@ -1431,6 +1911,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有记录"
+          }
+        }
+      }
+    },
+    "Nothing this week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一周还没有记录"
+          }
+        }
+      }
+    },
+    "Nothing to change yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时还没有需要调整的。"
           }
         }
       }
@@ -1465,6 +1965,16 @@
         }
       }
     },
+    "Okay": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还行"
+          }
+        }
+      }
+    },
     "Older than 6 months": {
       "localizations": {
         "zh-Hans": {
@@ -1491,6 +2001,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "一年以前"
+          }
+        }
+      }
+    },
+    "Oldest first": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从旧到新"
           }
         }
       }
@@ -1565,6 +2085,16 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
+          }
+        }
+      }
+    },
     "PIN": {
       "localizations": {
         "zh-Hans": {
@@ -1581,6 +2111,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "打包"
+          }
+        }
+      }
+    },
+    "Pack and manage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包与管理"
+          }
+        }
+      }
+    },
+    "Page %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 页，共 %lld 页"
+          }
+        }
+      }
+    },
+    "Paper": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信纸"
           }
         }
       }
@@ -1605,6 +2165,16 @@
         }
       }
     },
+    "Period": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间范围"
+          }
+        }
+      }
+    },
     "Plain text anyone can open": {
       "localizations": {
         "zh-Hans": {
@@ -1615,12 +2185,12 @@
         }
       }
     },
-    "Previous month": {
+    "Previous": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上个月"
+            "value": "上一页"
           }
         }
       }
@@ -1645,6 +2215,36 @@
         }
       }
     },
+    "Range": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间"
+          }
+        }
+      }
+    },
+    "Rate a reply": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评价回复"
+          }
+        }
+      }
+    },
+    "Read entries day by day and find any word.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天阅读日记，也可以搜索任意字词。"
+          }
+        }
+      }
+    },
     "Readable": {
       "localizations": {
         "zh-Hans": {
@@ -1661,6 +2261,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录"
+          }
+        }
+      }
+    },
+    "Records are stored on this phone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录都存在这部手机里。"
+          }
+        }
+      }
+    },
+    "Recycled": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生纸"
           }
         }
       }
@@ -1725,6 +2345,26 @@
         }
       }
     },
+    "Rice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宣纸"
+          }
+        }
+      }
+    },
+    "Said too much": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说多了"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "zh-Hans": {
@@ -1761,6 +2401,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "想到什么，说什么"
+          }
+        }
+      }
+    },
+    "Says it plainly and kindly, and reflects your own patterns.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "坦诚而温和地说，照见你自己的规律。"
+          }
+        }
+      }
+    },
+    "Says less": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "话更少"
+          }
+        }
+      }
+    },
+    "See your days by week, month or year. Dots show what each day holds.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按周、月、年回看。圆点表示当天记了哪类内容。"
           }
         }
       }
@@ -1805,6 +2475,16 @@
         }
       }
     },
+    "Shopping": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购物"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "zh-Hans": {
@@ -1845,12 +2525,72 @@
         }
       }
     },
+    "Smallest first": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金额从低到高"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序"
+          }
+        }
+      }
+    },
+    "Sorted for you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动分类"
+          }
+        }
+      }
+    },
     "Speak": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "说话"
+          }
+        }
+      }
+    },
+    "Spent": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出"
+          }
+        }
+      }
+    },
+    "Spent %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出 %@"
+          }
+        }
+      }
+    },
+    "Spent on": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花在"
           }
         }
       }
@@ -1865,12 +2605,32 @@
         }
       }
     },
-    "Still up? I'm here.": {
+    "Start over": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没睡吗？我在。"
+            "value": "重新开始"
+          }
+        }
+      }
+    },
+    "Stay on what you said": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紧扣你说的话"
+          }
+        }
+      }
+    },
+    "Still up?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没睡吗？"
           }
         }
       }
@@ -1905,6 +2665,16 @@
         }
       }
     },
+    "Switch to the keyboard when you can't speak.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不方便开口时，可以切换到键盘。"
+          }
+        }
+      }
+    },
     "System": {
       "localizations": {
         "zh-Hans": {
@@ -1921,6 +2691,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "谈心"
+          }
+        }
+      }
+    },
+    "Talk and Jot send your words to the AI model to reply and sort. We keep none of them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谈心和随记的文字会发给 AI 模型，用于回复和分类。我们不留存。"
+          }
+        }
+      }
+    },
+    "Talk with your mirror": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和镜子谈心"
+          }
+        }
+      }
+    },
+    "Tap a thumb under a reply in Talk to say how it felt.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在谈心里点回复下方的拇指，告诉它感觉如何。"
+          }
+        }
+      }
+    },
+    "Tap a thumb under it. The mirror adjusts how it talks to you.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点回复下方的拇指，镜子会据此调整和你说话的方式。"
+          }
+        }
+      }
+    },
+    "Tap the middle button, say what happened, then tap stop.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点底部中间的按钮，说出发生的事，再点停止。"
+          }
+        }
+      }
+    },
+    "Tell your mirror": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "告诉你的镜子"
           }
         }
       }
@@ -2085,6 +2915,16 @@
         }
       }
     },
+    "This month": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月"
+          }
+        }
+      }
+    },
     "This only adds. Nothing on this device is removed, and the newer copy of a record wins.": {
       "localizations": {
         "zh-Hans": {
@@ -2115,6 +2955,36 @@
         }
       }
     },
+    "This week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周"
+          }
+        }
+      }
+    },
+    "This year": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今年"
+          }
+        }
+      }
+    },
+    "Three voices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三种说话方式"
+          }
+        }
+      }
+    },
     "To": {
       "localizations": {
         "zh-Hans": {
@@ -2131,6 +3001,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天"
+          }
+        }
+      }
+    },
+    "Too blunt": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太冲了"
+          }
+        }
+      }
+    },
+    "Too generic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太空泛"
+          }
+        }
+      }
+    },
+    "Too polite": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太客气了"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交通"
           }
         }
       }
@@ -2165,12 +3075,42 @@
         }
       }
     },
+    "Type instead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用打字"
+          }
+        }
+      }
+    },
+    "Type what's on your mind and the mirror answers.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打字说出心里话，镜子会回应你。"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
+          }
+        }
+      }
+    },
+    "Undo last update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销上次更新"
           }
         }
       }
@@ -2235,6 +3175,16 @@
         }
       }
     },
+    "Week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周"
+          }
+        }
+      }
+    },
     "What": {
       "localizations": {
         "zh-Hans": {
@@ -2251,6 +3201,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "发生了什么？"
+          }
+        }
+      }
+    },
+    "What it understands about talking with you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它对怎么和你说话的理解"
           }
         }
       }
@@ -2275,6 +3235,16 @@
         }
       }
     },
+    "What was off?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪里不太对？"
+          }
+        }
+      }
+    },
     "When": {
       "localizations": {
         "zh-Hans": {
@@ -2295,12 +3265,42 @@
         }
       }
     },
+    "Written by your mirror from your feedback. You can change or delete any line.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由镜子根据你的反馈写成。你可以修改或删除任何一句。"
+          }
+        }
+      }
+    },
     "Wrong passphrase, or the file is damaged.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "口令不对，或者文件已损坏。"
+          }
+        }
+      }
+    },
+    "Wrong result? Take it back right after saving.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分得不对？保存后可以马上撤销。"
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年"
           }
         }
       }
@@ -2325,22 +3325,32 @@
         }
       }
     },
-    "You hold the key. Nothing is uploaded to us.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "钥匙在你手里。我们不会上传任何内容。"
-          }
-        }
-      }
-    },
     "Your data": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "你的数据"
+          }
+        }
+      }
+    },
+    "Your feedback stays on this phone and only changes how your mirror talks to you.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的反馈只留在这台手机上，只用来调整镜子和你说话的方式。"
+          }
+        }
+      }
+    },
+    "Your journal entries look like this.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的日记会是这个样子。"
           }
         }
       }
@@ -2355,22 +3365,32 @@
         }
       }
     },
+    "Your mirror adjusts to what you choose. It stays on this phone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "镜子会按你的选择调整说话方式。这些只留在这台手机上。"
+          }
+        }
+      }
+    },
+    "Your ratings and what it learned from them go. Your conversations and your own note stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会删除你的评价以及从中学到的内容。谈心记录和你自己写给镜子的话会保留。"
+          }
+        }
+      }
+    },
     "Your words are still here. Check free space and try again.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "你写的还在。请检查剩余空间后再试。"
-          }
-        }
-      }
-    },
-    "Your words stay on this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的话只留在这台设备上。"
           }
         }
       }

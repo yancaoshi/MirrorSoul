@@ -1,5 +1,5 @@
 # XcodeGen spec. Regenerate with `xcodegen generate` (run in apps/ios/).
-# Status: ACTIVE client (native SwiftUI, iOS 26+). Flutter prototype archived in archive/flutter/.
+# Status: ACTIVE client (native SwiftUI, iOS 26+).
 name: MirrorSoul
 options:
   bundleIdPrefix: dev.lecode

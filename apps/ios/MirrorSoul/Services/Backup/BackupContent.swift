@@ -12,6 +12,10 @@ struct BackupContent: Equatable, Sendable {
     var conversations: [Conversation] = []
     var messages: [Message] = []
     var entries: [Entry] = []
+    /// How replies felt (Talk feedback). Only in full backups; packs never carry it.
+    var feedback: [FeedbackRow] = []
+    /// What the user told the mirror and what it learned (SCHEMA §3.6). Only in full backups.
+    var documents: [DocumentRow] = []
     /// Only in full backups. Never contains the API key.
     var settings: Settings?
 
@@ -29,6 +33,23 @@ struct BackupContent: Equatable, Sendable {
         var content: String
         var face: String?
         var status: String
+        var createdAt: Int64
+    }
+
+    struct DocumentRow: Codable, Equatable, Sendable {
+        var key: String
+        var content: String
+        var origin: String
+        var updatedAt: Int64
+    }
+
+    struct FeedbackRow: Codable, Equatable, Sendable {
+        var id: String
+        var messageId: String?
+        var kind: String
+        var rating: String
+        var reasons: String
+        var face: String?
         var createdAt: Int64
     }
 
@@ -54,6 +75,7 @@ struct BackupContent: Equatable, Sendable {
         var providerId: String
         var baseUrl: String
         var model: String
+        var paper: String?
     }
 }
 
@@ -85,6 +107,8 @@ enum BackupArchive {
         static let conversations = "data/conversations.jsonl"
         static let messages = "data/messages.jsonl"
         static let entries = "data/entries.jsonl"
+        static let feedback = "data/feedback.jsonl"
+        static let documents = "data/documents.jsonl"
         static let settings = "settings.json"
     }
 
@@ -94,6 +118,12 @@ enum BackupArchive {
             (Path.messages, try lines(content.messages)),
             (Path.entries, try lines(content.entries))
         ]
+        if !content.feedback.isEmpty {
+            files.append((Path.feedback, try lines(content.feedback)))
+        }
+        if !content.documents.isEmpty {
+            files.append((Path.documents, try lines(content.documents)))
+        }
         if let settings = content.settings {
             files.append((Path.settings, try encoder.encode(settings)))
         }
@@ -102,7 +132,7 @@ enum BackupArchive {
             schemaVersion: schemaVersion,
             appVersion: AppConfig.fullVersionString,
             createdAt: content.createdAt,
-            counts: ["entries": content.entries.count, "messages": content.messages.count],
+            counts: ["entries": content.entries.count, "messages": content.messages.count, "feedback": content.feedback.count],
             files: Dictionary(uniqueKeysWithValues: files.map { ($0.path, digest($0.data)) })
         )
         return try Tar.archive([(Path.manifest, try encoder.encode(manifest))] + files)
@@ -124,6 +154,8 @@ enum BackupArchive {
                 conversations: try rows(files[Path.conversations]),
                 messages: try rows(files[Path.messages]),
                 entries: try rows(files[Path.entries]),
+                feedback: try rows(files[Path.feedback]),
+                documents: try rows(files[Path.documents]),
                 settings: try files[Path.settings].map { try decoder.decode(BackupContent.Settings.self, from: $0) }
             )
         } catch {

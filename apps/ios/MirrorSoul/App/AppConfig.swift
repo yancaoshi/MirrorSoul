@@ -37,6 +37,8 @@ enum AppConfig {
         static let aiConsent = "ms.aiConsent"
         static let journalCalendar = "ms.journal.calendar"
         static let lastBackupAt = "ms.lastBackupAt"
+        static let lastCheckInAt = "ms.lastCheckInAt"
+        static let paper = "ms.journal.paper"
     }
 
     enum BYOK {

@@ -20,6 +20,10 @@ final class AppSettings {
     /// Providers the user agreed to send data to (PRD B3a). A new provider asks again.
     var aiConsent: Set<String> { didSet { defaults.set(Array(aiConsent), forKey: AppConfig.Keys.aiConsent) } }
 
+    /// Journal paper (PRD D11).
+    var paper: JournalPaper { didSet { defaults.set(paper.rawValue, forKey: AppConfig.Keys.paper) } }
+    /// When Talk last asked how a conversation felt (asked at most every few days).
+    var lastCheckInAt: Date? { didSet { defaults.set(lastCheckInAt, forKey: AppConfig.Keys.lastCheckInAt) } }
     /// When the user last saved a full backup somewhere. Nil = never.
     var lastBackupAt: Date? { didSet { defaults.set(lastBackupAt, forKey: AppConfig.Keys.lastBackupAt) } }
 
@@ -36,6 +40,8 @@ final class AppSettings {
         seenFaces = Set(defaults.stringArray(forKey: "ms.seenFaces") ?? [])
         aiConsent = Set(defaults.stringArray(forKey: AppConfig.Keys.aiConsent) ?? [])
         lastBackupAt = defaults.object(forKey: AppConfig.Keys.lastBackupAt) as? Date
+        lastCheckInAt = defaults.object(forKey: AppConfig.Keys.lastCheckInAt) as? Date
+        paper = JournalPaper(rawValue: defaults.string(forKey: AppConfig.Keys.paper) ?? "") ?? .auto
     }
 
     /// Clears every preference (PRD D9).
@@ -43,7 +49,7 @@ final class AppSettings {
         let keys = [AppConfig.Keys.onboardingDone, AppConfig.Keys.hue, AppConfig.Keys.brightness, AppConfig.Keys.face,
                     AppConfig.Keys.providerID, AppConfig.Keys.baseURL,
                     AppConfig.Keys.model, "ms.seenFaces", AppConfig.Keys.aiConsent,
-                    AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt]
+                    AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt, AppConfig.Keys.lastCheckInAt, AppConfig.Keys.paper, "ms.calendar.period"]
         keys.forEach { defaults.removeObject(forKey: $0) }
         let provider = catalog.defaultProvider
         onboardingDone = false
@@ -56,13 +62,15 @@ final class AppSettings {
         seenFaces = []
         aiConsent = []
         lastBackupAt = nil
+        lastCheckInAt = nil
+        paper = .auto
     }
 
     // MARK: Backup (docs/BACKUP.md §3): non-secret preferences only
 
     var backupValue: BackupContent.Settings {
         .init(hue: hue, brightness: brightness.rawValue, face: face.rawValue, providerId: providerID, baseUrl: baseURL,
-              model: model)
+              model: model, paper: paper.rawValue)
     }
 
     func apply(_ backup: BackupContent.Settings) {
@@ -72,6 +80,7 @@ final class AppSettings {
         providerID = backup.providerId
         baseURL = backup.baseUrl
         model = backup.model
+        paper = backup.paper.flatMap(JournalPaper.init(rawValue:)) ?? .auto
         // A file may point at a different server: agree again before any words go there.
         aiConsent = []
     }

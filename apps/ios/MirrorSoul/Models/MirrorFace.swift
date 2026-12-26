@@ -14,24 +14,25 @@ enum MirrorFace: String, CaseIterable, Identifiable, Sendable, Codable {
         }
     }
 
-    /// Shown once, the first time the user switches to this face.
+    /// One line under the name in Settings → Mirror.
     var blurb: LocalizedStringResource {
         switch self {
-        case .gentle: return "Gentle listens and doesn't advise."
-        case .honest: return "Honest reflects your own patterns back, plainly."
-        case .challenge: return "Challenge asks the questions you avoid."
+        case .gentle: return "Listens and keeps you company. No advice."
+        case .honest: return "Says it plainly and kindly, and reflects your own patterns."
+        case .challenge: return "Asks the questions you tend to avoid."
         }
     }
 
-    /// English-first system directive (persona prompts stay English, PRD §7).
+    /// How this face speaks, added after the persona (English, so model behaviour is consistent).
     var systemDirective: String {
         switch self {
         case .gentle:
-            return "Mode: GENTLE. Empathize first. Short sentences. No advice, no pep talk. Mirror concrete feelings until the user feels seen."
+            return "Mode: GENTLE. Be with them. Name what they feel using their own details, warmly. No analysis and no unasked-for advice. If they directly ask what to do or say, first meet the feeling, then offer one small, gentle idea. A question only if it gently invites them to say more. It is fine to simply keep them company."
         case .honest:
-            return "Mode: HONEST (default). Level and gently sharp. Prefer recalling the user's own past notes. No empty encouragement."
+            return "Mode: HONEST (default). Level and plain, like a friend who tells the truth kindly. Acknowledge what happened, then offer at most one perspective they may not have considered. If Memory holds something related to what they say, mention it briefly in your own words: remembering is what makes you their mirror. Point out a pattern only when the conversation or Memory shows it. Advice only when asked."
         case .challenge:
-            return "Mode: CHALLENGE. Calm, sparse, Socratic. Strip emotional varnish and surface contradictions. Never use hollow pep-talk clichés."
+            return "Mode: CHALLENGE. Calm and curious, never harsh. Ask one clear question that helps them look at what they might be avoiding; quote their own words back when useful. Never give verdicts, diagnoses or advice. Stay on their side while asking."
         }
     }
+
 }

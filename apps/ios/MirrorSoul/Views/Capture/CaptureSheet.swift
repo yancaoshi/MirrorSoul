@@ -159,7 +159,7 @@ struct CaptureSheet: View {
             .warmCard(padding: 14)
             // Without a model nothing can be sorted: say why it all landed in the journal.
             if category == nil, model.consentedLLMConfig == nil {
-                Label(model.hasAPIKey ? "Kept in Journal, since sorting needs your OK to use the model."
+                Label(model.canTalk ? "Kept in Journal, since sorting needs your OK to use the model."
                                       : "Kept in Journal. Connect a model and it will sort what you say into Ledger, Mood and more.",
                       systemImage: "info.circle")
                     .font(.footnote)
@@ -242,7 +242,7 @@ struct CaptureSheet: View {
     /// Asks once per provider before the text goes to the model for sorting.
     /// Skipping keeps it on the device, saved to the journal unchanged.
     private func save(_ text: String) async {
-        if category == nil, model.hasAPIKey, !model.hasAIConsent {
+        if category == nil, model.canTalk, !model.hasAIConsent {
             phase = .saving
             pendingText = text
             askingConsent = true

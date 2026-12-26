@@ -72,7 +72,7 @@ extension Date {
         case 11..<14: return "Good afternoon."
         case 14..<18: return "Good afternoon."
         case 18..<23: return "Good evening."
-        default: return "Still up? I'm here."
+        default: return "Still up?" // the line below already says "I'm here."
         }
     }
 }

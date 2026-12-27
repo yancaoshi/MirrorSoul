@@ -4,6 +4,9 @@ import SwiftUI
 /// With a `category` (from a category view) everything goes into that category.
 struct CaptureSheet: View {
     var category: RecordCategory?
+    /// Words typed in a category view: read and checked here, without listening.
+    var typedText: String? = nil
+    var onSaved: () -> Void = {}
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -11,6 +14,7 @@ struct CaptureSheet: View {
     @State private var phase: Phase = .starting
     @State private var typed = ""
     @State private var saved: [RecordEntry] = []
+    @State private var review: [RecordEntry] = []
     @State private var pendingText = ""
     @State private var askingConsent = false
 
@@ -19,6 +23,7 @@ struct CaptureSheet: View {
         case listening
         case typing
         case saving
+        case review
         case saved
         case failed
     }
@@ -41,6 +46,8 @@ struct CaptureSheet: View {
                         Text("Saving…").foregroundStyle(.secondary)
                     }
                     .frame(maxHeight: .infinity)
+                case .review:
+                    ReviewList(records: $review) { keepReviewed() }
                 case .saved:
                     savedList
                 case .failed:
@@ -73,8 +80,10 @@ struct CaptureSheet: View {
             Task { await store(pendingText) }
         }
         .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled(phase == .saving)
-        .task { await begin() }
+        .interactiveDismissDisabled(phase == .saving || phase == .review)
+        .task {
+            if let typedText { await save(typedText) } else { await begin() }
+        }
         .onDisappear { speech.cancel() }
     }
 
@@ -151,6 +160,13 @@ struct CaptureSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.category.title).font(.caption).foregroundStyle(.secondary)
                             Text(entry.body).lineLimit(3)
+                            // What was understood, so a wrong amount or day is seen before Done.
+                            let facts = [entry.facts,
+                                         Calendar.current.isDateInToday(entry.occurredAt) ? "" : entry.occurredAt.formatted(.dateTime.month().day().weekday())]
+                                .filter { !$0.isEmpty }
+                            if !facts.isEmpty {
+                                Text(verbatim: facts.joined(separator: " · ")).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -242,7 +258,7 @@ struct CaptureSheet: View {
     /// Asks once per provider before the text goes to the model for sorting.
     /// Skipping keeps it on the device, saved to the journal unchanged.
     private func save(_ text: String) async {
-        if category == nil, model.canTalk, !model.hasAIConsent {
+        if model.canTalk, !model.hasAIConsent {
             phase = .saving
             pendingText = text
             askingConsent = true
@@ -251,11 +267,31 @@ struct CaptureSheet: View {
         await store(text)
     }
 
+    private var source: EntrySource { category == nil ? .voice : .categoryInput }
+
     private func store(_ text: String) async {
         phase = .saving
+        let drafts = await model.captureService.read(text, category: category)
+        if CaptureService.needsReview(drafts) {
+            review = drafts.map { $0.preview() }
+            phase = .review
+            return
+        }
+        keep(drafts)
+        // A typed note needs no "saved" page: the list behind shows it.
+        if typedText != nil, phase == .saved { dismiss() }
+    }
+
+    private func keepReviewed() {
+        keep(review.map { RecordDraft(category: $0.category, body: $0.body, data: $0.data, occurredAt: $0.occurredAt) })
+        if phase == .saved { dismiss() }
+    }
+
+    private func keep(_ drafts: [RecordDraft]) {
         do {
-            saved = try await model.captureService.save(text, category: category, source: category == nil ? .voice : .categoryInput)
+            saved = try model.captureService.keep(drafts, source: source)
             model.didChangeData()
+            onSaved()
             phase = saved.isEmpty ? .failed : .saved
         } catch {
             phase = .failed

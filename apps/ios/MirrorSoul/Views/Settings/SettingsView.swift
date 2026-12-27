@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsRoute: String, Hashable {
-    case mirror, theme, paper, model, backup, pack, manage, lock, deleteAll
+    case mirror, theme, paper, icon, model, backup, pack, manage, lock, deleteAll
 }
 
 /// Settings (UI_SPEC §4.7): rows show current values, never explanations.
@@ -38,6 +38,7 @@ struct SettingsView: View {
                                 .accessibilityLabel(Text(Spectrum.nearestStop(to: settings.hue).name))
                         }
                         row(.paper, "Paper", symbol: "doc.richtext") { Text(settings.paper.title) }
+                        row(.icon, "Icon", symbol: "app") { Text(AppIconChoice.current.title) }
                         Picker(selection: $settings.brightness) {
                             ForEach(Brightness.allCases) { option in
                                 Text(option.title).tag(option)
@@ -66,7 +67,11 @@ struct SettingsView: View {
 
                     Section("About") {
                         LabeledContent { Text(verbatim: "GPL-3.0") } label: { Text("License") }
+                        #if canImport(MirrorSoulHosted) && DEBUG
+                        DeveloperVersionRow()
+                        #else
                         LabeledContent { Text(verbatim: AppConfig.fullVersionString) } label: { Text("Version") }
+                        #endif
                         Button("Replay intro") { settings.onboardingDone = false }
                     }
 
@@ -96,6 +101,7 @@ struct SettingsView: View {
         case .mirror: MirrorSettingsView()
         case .theme: ThemePickerView()
         case .paper: PaperSettingsView()
+        case .icon: IconSettingsView()
         case .model: ModelSettingsView(mode: .settings)
         case .backup: BackupView()
         case .pack: PackView()

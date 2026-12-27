@@ -179,15 +179,7 @@ struct RecordCalendarView: View {
 
     // MARK: Header text and movement
 
-    private var title: String {
-        switch period {
-        case .week:
-            let last = calendar.date(byAdding: .day, value: 6, to: interval.start) ?? interval.start
-            return (interval.start..<last).formatted(.interval.month(.abbreviated).day())
-        case .month: return interval.start.formatted(.dateTime.year().month(.wide))
-        case .year: return interval.start.formatted(.dateTime.year())
-        }
-    }
+    private var title: String { period.title(of: interval) }
 
     private var summary: String {
         guard !shown.isEmpty else { return " " }
@@ -221,7 +213,8 @@ struct RecordCalendarView: View {
 
 // MARK: - Header
 
-private struct PeriodHeader: View {
+/// Title, summary and ‹ › of a period; also used by the statistics.
+struct PeriodHeader: View {
     var title: String
     var summary: String
     var canGoForward: Bool
@@ -496,10 +489,14 @@ private struct DayEntryCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if entry.category == .ledger, let amount = entry.ledger.amount {
-                    Text(verbatim: (entry.ledger.income ? "+" : "") + amount.money)
+                if entry.category == .ledger, let amount = entry.ledger.amountText {
+                    Text(verbatim: amount)
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(entry.ledger.income ? Color.green : Color.primary)
+                }
+                if !entry.measures.isEmpty {
+                    Text(verbatim: entry.facts).font(.subheadline.weight(.medium).monospacedDigit())
+                        .multilineTextAlignment(.leading)
                 }
                 Text(entry.body)
                     .font(.system(.body, design: .serif))

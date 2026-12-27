@@ -30,14 +30,15 @@ enum SpendCategory: String, CaseIterable, Identifiable, Sendable, Codable {
         }
     }
 
+    /// Only for words no model has read; the model understands any language.
     var keywords: [String] {
         switch self {
-        case .food: ["饭", "餐", "吃", "咖啡", "奶茶", "外卖", "水果", "面", "水", "菜", "lunch", "dinner", "breakfast", "coffee", "food", "meal", "snack", "grocer"]
-        case .transport: ["打车", "地铁", "公交", "车费", "高铁", "机票", "加油", "停车", "taxi", "uber", "metro", "bus", "train", "flight", "parking", "fuel"]
-        case .shopping: ["买衣", "衣服", "鞋", "包", "网购", "淘宝", "京东", "clothes", "shoes", "shopping", "amazon"]
-        case .home: ["房租", "水电", "电费", "物业", "网费", "话费", "rent", "electricity", "utilities", "internet", "phone bill"]
-        case .fun: ["电影", "游戏", "演出", "门票", "旅游", "酒吧", "会员", "movie", "game", "concert", "ticket", "travel", "bar", "subscription"]
-        case .health: ["医院", "药", "挂号", "体检", "看病", "doctor", "hospital", "medicine", "pharmacy", "dentist"]
+        case .food: ["lunch", "dinner", "breakfast", "brunch", "coffee", "tea", "food", "meal", "snack", "grocer", "restaurant", "takeout", "pizza"]
+        case .transport: ["taxi", "uber", "lyft", "metro", "subway", "bus", "train", "flight", "parking", "fuel", "gas", "toll"]
+        case .shopping: ["clothes", "shoes", "shopping", "amazon", "jacket", "furniture"]
+        case .home: ["rent", "mortgage", "electricity", "utilities", "internet", "phone bill", "water bill"]
+        case .fun: ["movie", "game", "concert", "ticket", "travel", "hotel", "bar", "subscription", "netflix"]
+        case .health: ["doctor", "hospital", "medicine", "pharmacy", "dentist", "gym"]
         case .other: []
         }
     }
@@ -48,6 +49,11 @@ struct LedgerData: Codable, Equatable, Sendable {
     var amount: Decimal?
     var income: Bool = false
     var spend: SpendCategory = .other
+    /// What it was paid with or received into, in the user's words ("Visa"). Nil = not said.
+    var account: String?
+
+    /// "35", or "+9,000" for income. Just the number: people know what they paid in.
+    var amountText: String? { amount.map { (income ? "+" : "") + $0.money } }
 
     var json: String? {
         (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) }
@@ -60,17 +66,21 @@ struct LedgerData: Codable, Equatable, Sendable {
     /// Read from the words themselves, for records the model didn't structure (typed, or saved earlier).
     static func parse(_ text: String) -> LedgerData {
         let lower = text.lowercased()
-        let income = ["工资", "收入", "收到", "奖金", "退款", "报销", "salary", "income", "refund", "received", "earned", "got paid"]
+        let income = ["salary", "income", "refund", "received", "earned", "got paid", "paycheck", "bonus"]
             .contains { lower.contains($0) }
         let spend = SpendCategory.allCases.first { category in category.keywords.contains { lower.contains($0) } } ?? .other
-        return LedgerData(amount: amount(in: lower), income: income, spend: income ? .other : spend)
+        return LedgerData(amount: amount(in: lower), income: income, spend: income ? .other : spend,
+                          account: accounts.first { lower.contains($0.lowercased()) })
     }
+
+    /// Only for words the model never read; the model takes any account the user names.
+    private static let accounts = ["Credit card", "Debit card", "Cash", "PayPal", "Apple Pay", "Google Pay", "Venmo", "Visa", "Mastercard", "Amex"]
 
     /// The number that is money: one marked with a currency, else the last one that isn't a date, time or count.
     static func amount(in text: String) -> Decimal? {
         let plain = text.replacingOccurrences(of: "(?<=\\d),(?=\\d{3})", with: "", options: .regularExpression)
-        let marked = [#"[¥￥$€£]\s*(\d+(?:\.\d+)?)"#, #"(\d+(?:\.\d+)?)\s*(?:元|块|rmb|usd|dollars?|yuan|euros?)"#]
-        let bare = [#"(?<![\d.:])(\d+(?:\.\d+)?)(?![\d.:]|\s*(?:点|月|日|号|个|人|次|小时|分|公里|km|天|年|岁|杯|am|pm|hours?|days?))"#]
+        let marked = [#"[$€£¥]\s*(\d+(?:\.\d+)?)"#, #"(\d+(?:\.\d+)?)\s*(?:dollars?|bucks|euros?|pounds?|usd|eur|gbp)\b"#]
+        let bare = [#"(?<![\d.:])(\d+(?:\.\d+)?)(?![\d.:]|\s*(?:st|nd|rd|th|am|pm|o'clock|people|friends|hours?|minutes?|mins?|days?|weeks?|months?|years?|times|cups?|km|miles?)\b)"#]
         for patterns in [marked, bare] {
             for pattern in patterns {
                 guard let regex = try? NSRegularExpression(pattern: pattern),
@@ -84,7 +94,7 @@ struct LedgerData: Codable, Equatable, Sendable {
 }
 
 extension Decimal {
-    /// "35", "1,280.5": no currency sign, since people write whatever currency they mean.
+    /// "35", "1,280.5"
     var money: String { formatted(.number.precision(.fractionLength(0...2))) }
 }
 
@@ -116,6 +126,17 @@ enum RecordPeriod: String, CaseIterable, Identifiable {
         case .week: .weekOfYear
         case .month: .month
         case .year: .year
+        }
+    }
+
+    /// "Dec 21 – 27", "December 2026", "2026"
+    func title(of interval: DateInterval, calendar: Calendar = .current) -> String {
+        switch self {
+        case .week:
+            let last = calendar.date(byAdding: .day, value: 6, to: interval.start) ?? interval.start
+            return (interval.start..<last).formatted(.interval.month(.abbreviated).day())
+        case .month: return interval.start.formatted(.dateTime.year().month(.wide))
+        case .year: return interval.start.formatted(.dateTime.year())
         }
     }
 

@@ -49,8 +49,9 @@ final class AppSettings {
         let keys = [AppConfig.Keys.onboardingDone, AppConfig.Keys.hue, AppConfig.Keys.brightness, AppConfig.Keys.face,
                     AppConfig.Keys.providerID, AppConfig.Keys.baseURL,
                     AppConfig.Keys.model, "ms.seenFaces", AppConfig.Keys.aiConsent,
-                    AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt, AppConfig.Keys.lastCheckInAt, AppConfig.Keys.paper, "ms.calendar.period"]
-        keys.forEach { defaults.removeObject(forKey: $0) }
+                    AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt, AppConfig.Keys.lastCheckInAt, AppConfig.Keys.paper, "ms.calendar.period",
+                    AppConfig.Keys.statsPeriod]
+        defer { keys.forEach { defaults.removeObject(forKey: $0) } }
         let provider = catalog.defaultProvider
         onboardingDone = false
         hue = Spectrum.defaultPosition

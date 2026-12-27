@@ -9,13 +9,9 @@ struct EntryDetailView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.colorScheme) private var scheme
     @State private var choosingPaper = false
-    @State private var draftAmount = ""
-    @State private var draftSpend: SpendCategory = .other
-    @State private var draftIncome = false
     @State private var entry: RecordEntry?
     @State private var editing = false
-    @State private var draftBody = ""
-    @State private var draftCategory: RecordCategory = .journal
+    @State private var draft: RecordEdit?
     @State private var confirmDelete = false
     @State private var saveFailed = false
 
@@ -50,44 +46,32 @@ struct EntryDetailView: View {
                                     icon: { Image(systemName: data.income ? "arrow.down.circle" : data.spend.symbol) }
                                     .foregroundStyle(RecordCategory.ledger.tint)
                                 Spacer()
-                                Text(verbatim: data.amount.map { (data.income ? "+" : "") + $0.money } ?? "—")
+                                Text(verbatim: data.amountText ?? "—")
                                     .font(.system(.title, design: .serif).monospacedDigit())
+                            }
+                            .warmCard()
+                            if let account = data.account {
+                                LabeledContent { Text(verbatim: account) } label: { Text("Account") }
+                                    .warmCard()
+                            }
+                        }
+                        if entry.category == .reminders && !editing {
+                            Label { Text(verbatim: entry.reminder.summary) } icon: { Image(systemName: "bell") }
+                                .warmCard()
+                        }
+                        if !entry.measures.isEmpty && !editing {
+                            VStack(spacing: 12) {
+                                ForEach(Array(entry.measures.enumerated()), id: \.offset) { _, measure in
+                                    LabeledContent {
+                                        Text(verbatim: measure.valueText).font(.title3.monospacedDigit()).foregroundStyle(.primary)
+                                    } label: { Text(verbatim: measure.name) }
+                                }
                             }
                             .warmCard()
                         }
 
-                        if editing {
-                            Picker("Category", selection: $draftCategory) {
-                                ForEach(RecordCategory.allCases) { category in
-                                    Label { Text(category.title) } icon: { Image(systemName: category.symbol) }
-                                        .tag(category)
-                                }
-                            }
-                            if draftCategory == .ledger {
-                                VStack(spacing: 12) {
-                                    LabeledContent {
-                                        TextField("Amount", text: $draftAmount)
-                                            .keyboardType(.decimalPad)
-                                            .multilineTextAlignment(.trailing)
-                                    } label: { Text("Amount") }
-                                    Picker("Kind", selection: $draftIncome) {
-                                        Text("Expense").tag(false)
-                                        Text("Income").tag(true)
-                                    }
-                                    .pickerStyle(.segmented)
-                                    if !draftIncome {
-                                        LabeledContent {
-                                            Picker("Spent on", selection: $draftSpend) {
-                                                ForEach(SpendCategory.allCases) { spend in Text(spend.title).tag(spend) }
-                                            }
-                                        } label: { Text("Spent on") }
-                                    }
-                                }
-                                .warmCard()
-                            }
-                            TextField("Text", text: $draftBody, axis: .vertical)
-                                .font(.system(.body, design: .serif))
-                                .lineSpacing(6)
+                        if editing, let binding = Binding($draft) {
+                            RecordFields(edit: binding)
                         } else {
                             Text(entry.body)
                                 .font(.system(.body, design: .serif))
@@ -124,7 +108,7 @@ struct EntryDetailView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(draftBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(draft?.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
                 }
             }
             if !editing && entry?.category == .journal {
@@ -172,24 +156,15 @@ struct EntryDetailView: View {
 
     private func startEditing() {
         guard let entry else { return }
-        draftBody = entry.body
-        draftCategory = entry.category
-        let data = entry.ledger
-        draftAmount = data.amount.map { "\($0)" } ?? ""
-        draftSpend = data.spend
-        draftIncome = data.income
+        draft = RecordEdit(entry)
         editing = true
     }
 
     private func save() {
+        guard let draft, let entry else { return }
         do {
-            var data: String?
-            if draftCategory == .ledger {
-                let typed = draftAmount.replacingOccurrences(of: ",", with: ".")
-                data = LedgerData(amount: Decimal(string: typed, locale: Locale(identifier: "en_US_POSIX")),
-                                  income: draftIncome, spend: draftIncome ? .other : draftSpend).json
-            }
-            try model.database.updateEntry(id: entryID, body: draftBody, category: draftCategory, data: data)
+            try model.database.updateEntry(id: entryID, body: draft.body, category: draft.category, data: draft.data,
+                                           occurredAt: draft.date == entry.occurredAt ? nil : draft.date)
             editing = false
             model.didChangeData()
         } catch {

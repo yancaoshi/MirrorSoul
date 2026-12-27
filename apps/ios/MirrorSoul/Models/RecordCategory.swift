@@ -3,7 +3,7 @@ import Foundation
 /// Built-in record categories in Library order. `rawValue` is the stable key
 /// stored in `categories.key` / `entries.category_id` (SCHEMA §3.3b) — never rename without a migration.
 enum RecordCategory: String, CaseIterable, Identifiable, Sendable, Codable {
-    case journal, ledger, mood, books, sleep, health, people, ideas
+    case journal, ledger, mood, books, sleep, health, people, ideas, reminders
 
     var id: String { rawValue }
 
@@ -24,6 +24,7 @@ enum RecordCategory: String, CaseIterable, Identifiable, Sendable, Codable {
         case .health: return "heart"
         case .people: return "person.2"
         case .ideas: return "lightbulb"
+        case .reminders: return "bell"
         }
     }
 
@@ -37,6 +38,7 @@ enum RecordCategory: String, CaseIterable, Identifiable, Sendable, Codable {
         case .health: return "Health"
         case .people: return "People"
         case .ideas: return "Ideas"
+        case .reminders: return "Reminders"
         }
     }
 
@@ -51,6 +53,7 @@ enum RecordCategory: String, CaseIterable, Identifiable, Sendable, Codable {
         case .health: return "body, symptoms, medicine, exercise, food intake"
         case .people: return "facts about other people, such as birthdays or preferences"
         case .ideas: return "ideas, plans, inspirations"
+        case .reminders: return "something to be reminded of at a coming time, once or repeating"
         }
     }
 }

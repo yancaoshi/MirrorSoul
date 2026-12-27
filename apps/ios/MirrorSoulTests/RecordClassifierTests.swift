@@ -6,13 +6,13 @@ final class RecordClassifierTests: XCTestCase {
         let reply = """
         Here you go:
         ```json
-        {"records":[{"category":"ledger","text":"午饭 35"},{"category":"journal","text":"和小林吃面，她换了新工作"}]}
+        {"records":[{"category":"ledger","text":"Lunch 35"},{"category":"journal","text":"Noodles with Sam, who has a new job"}]}
         ```
         """
         let drafts = try LLMRecordClassifier.parse(reply)
         XCTAssertEqual(drafts, [
-            RecordDraft(category: .ledger, body: "午饭 35"),
-            RecordDraft(category: .journal, body: "和小林吃面，她换了新工作")
+            RecordDraft(category: .ledger, body: "Lunch 35"),
+            RecordDraft(category: .journal, body: "Noodles with Sam, who has a new job")
         ])
     }
 
@@ -31,7 +31,7 @@ final class RecordClassifierTests: XCTestCase {
 
     func testPromptListsEveryCategory() {
         for category in RecordCategory.allCases {
-            XCTAssertTrue(LLMRecordClassifier.systemPrompt.contains("- \(category.rawValue):"))
+            XCTAssertTrue(LLMRecordClassifier.systemPrompt().contains("- \(category.rawValue):"))
         }
     }
 

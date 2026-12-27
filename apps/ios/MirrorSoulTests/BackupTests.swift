@@ -6,10 +6,10 @@ final class BackupTests: XCTestCase {
 
     private func sampleDatabase() throws -> AppDatabase {
         let database = try AppDatabase.inMemory()
-        let message = try database.addMessage(role: .user, content: "我很累\n真的", face: .gentle, now: Date(timeIntervalSince1970: 1_000))
-        try database.addMessage(role: .assistant, content: "**在**。", face: .gentle, now: Date(timeIntervalSince1970: 1_001))
+        let message = try database.addMessage(role: .user, content: "I'm so tired\nreally, très", face: .gentle, now: Date(timeIntervalSince1970: 1_000))
+        try database.addMessage(role: .assistant, content: "**Here**.", face: .gentle, now: Date(timeIntervalSince1970: 1_001))
         try database.add([RecordDraft(category: .journal, body: "line one\nline two 🌙")], source: .chat, sourceMessageID: message.id, now: Date(timeIntervalSince1970: 2_000))
-        try database.add([RecordDraft(category: .ledger, body: "午饭 35")], source: .manual, now: Date(timeIntervalSince1970: 900_000))
+        try database.add([RecordDraft(category: .ledger, body: "Lunch 35")], source: .manual, now: Date(timeIntervalSince1970: 900_000))
         return database
     }
 
@@ -35,7 +35,7 @@ final class BackupTests: XCTestCase {
         let plain = try BackupArchive.encode(try sampleDatabase().backupContent(settings: settings))
         let first = try BackupCrypto.seal(plain, passphrase: passphrase, createdAt: Date())
         let second = try BackupCrypto.seal(plain, passphrase: passphrase, createdAt: Date())
-        XCTAssertNil(first.range(of: Data("午饭".utf8)))
+        XCTAssertNil(first.range(of: Data("Lunch".utf8)))
         XCTAssertNil(first.range(of: Data("entries".utf8)))
         XCTAssertNotEqual(first.suffix(64), second.suffix(64))
     }
@@ -80,7 +80,7 @@ final class BackupTests: XCTestCase {
         let database = try sampleDatabase()
         let ledger = try database.backupContent(PackSelection(categories: [.ledger], includesConversation: false), settings: settings)
         XCTAssertEqual(ledger.kind, .partial)
-        XCTAssertEqual(ledger.entries.map(\.body), ["午饭 35"])
+        XCTAssertEqual(ledger.entries.map(\.body), ["Lunch 35"])
         XCTAssertTrue(ledger.messages.isEmpty)
         XCTAssertNil(ledger.settings)
 
@@ -150,7 +150,7 @@ final class BackupTests: XCTestCase {
         let text = ReadableExport.markdown(try sampleDatabase().backupContent(), calendar: calendar, locale: Locale(identifier: "en_US"))
         XCTAssertEqual(text.components(separatedBy: "\n## ").count, 3)
         XCTAssertTrue(text.contains("line one\nline two 🌙"))
-        XCTAssertTrue(text.contains("> 我很累\n> 真的"))
+        XCTAssertTrue(text.contains("> I'm so tired\n> really, très"))
     }
 
     func testPassphraseStrength() {

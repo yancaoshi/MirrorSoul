@@ -1,7 +1,12 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct MirrorSoulApp: App {
+    init() {
+        UNUserNotificationCenter.current().delegate = ForegroundNotifications.shared
+    }
+
     @State private var model: AppModel? = {
         #if DEBUG
         if let model = DeveloperLaunchOptions.isolatedModel() { return model }
@@ -37,12 +42,17 @@ struct MirrorSoulApp: App {
 /// First run (Welcome → Model) or the main tab bar.
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if settings.onboardingDone {
-            MainTabView()
-        } else {
-            FirstRunView()
+        Group {
+            if settings.onboardingDone {
+                MainTabView()
+            } else {
+                FirstRunView()
+            }
         }
+        // Any change to the records, or to the lock that hides their words.
+        .task(id: "\(model.revision) \(model.lock.isEnabled)") { await model.syncReminders() }
     }
 }

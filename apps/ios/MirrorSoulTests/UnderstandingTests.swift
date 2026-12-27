@@ -21,19 +21,19 @@ final class UnderstandingTests: XCTestCase {
 
     func testEvidenceShowsWhatWasSaidRepliedAndRated() {
         let messages = [
-            StoredMessage(id: "u1", role: .user, content: "我不想去面试了", face: nil, status: .ok, createdAt: now),
-            StoredMessage(id: "a1", role: .assistant, content: "这算什么——省时间，还是怕被拒？", face: .honest, status: .ok, createdAt: now),
-            StoredMessage(id: "u2", role: .user, content: "你根本没懂我的意思", face: nil, status: .ok, createdAt: now),
-            StoredMessage(id: "a2", role: .assistant, content: "那你说说看。", face: .honest, status: .ok, createdAt: now)
+            StoredMessage(id: "u1", role: .user, content: "I don't want to go to the interview", face: nil, status: .ok, createdAt: now),
+            StoredMessage(id: "a1", role: .assistant, content: "Saving time, or afraid of a no?", face: .honest, status: .ok, createdAt: now),
+            StoredMessage(id: "u2", role: .user, content: "That's not what I meant", face: nil, status: .ok, createdAt: now),
+            StoredMessage(id: "a2", role: .assistant, content: "Tell me, then.", face: .honest, status: .ok, createdAt: now)
         ]
         let rated = [Feedback(id: "f1", messageID: "a1", kind: .reply, rating: .bad, reasons: [.tooBlunt, .missedPoint], face: .honest, createdAt: now),
                      Feedback(id: "f2", messageID: "a2", kind: .session, rating: .good, reasons: [], face: .honest, createdAt: now)]
-        let text = Understanding.evidence(feedback: rated, messages: messages, userNote: "别哄我", previous: "- 先接住情绪。")
-        XCTAssertTrue(text.contains("Their own words to you (they come first):\n别哄我"))
-        XCTAssertTrue(text.contains("Your previous note:\n- 先接住情绪。"))
-        XCTAssertTrue(text.contains("[Not quite (too blunt, missed the point)] They said: \"我不想去面试了\". You replied: \"这算什么——省时间，还是怕被拒？\"."))
-        XCTAssertTrue(text.contains("[Conversation helped] They said: \"你根本没懂我的意思\"."))
-        XCTAssertTrue(text.contains("What they said right after some of your replies:\n- \"你根本没懂我的意思\""))
+        let text = Understanding.evidence(feedback: rated, messages: messages, userNote: "Don't sugarcoat it", previous: "- Comfort first.")
+        XCTAssertTrue(text.contains("Their own words to you (they come first):\nDon't sugarcoat it"))
+        XCTAssertTrue(text.contains("Your previous note:\n- Comfort first."))
+        XCTAssertTrue(text.contains("[Not quite (too blunt, missed the point)] They said: \"I don't want to go to the interview\". You replied: \"Saving time, or afraid of a no?\"."))
+        XCTAssertTrue(text.contains("[Conversation helped] They said: \"That's not what I meant\"."))
+        XCTAssertTrue(text.contains("What they said right after some of your replies:\n- \"That's not what I meant\""))
     }
 
     func testOnlyAShortListOfLinesIsKept() {
@@ -41,15 +41,15 @@ final class UnderstandingTests: XCTestCase {
         XCTAssertNil(Understanding.parse("Nothing clear yet."))
         let many = (1...9).map { "- line \($0)" }.joined(separator: "\n")
         XCTAssertEqual(Understanding.parse("Here is the note:\n" + many)?.split(separator: "\n").count, 6)
-        let long = "- " + String(repeating: "很", count: 300)
+        let long = "- " + String(repeating: "x", count: 300)
         XCTAssertEqual(Understanding.parse(long)?.count, Understanding.maxLineLength + 1)
     }
 
     func testTheirOwnWordsComeFirstThenTheNoteThenTheRatings() throws {
-        let prompt = PromptBuilder.systemPrompt(persona: "P", face: .honest, style: [.tooPolite], userNote: "别哄我",
-                                                understanding: "- 工作上可以直说。")
-        let own = try XCTUnwrap(prompt.range(of: "In their own words (this comes first):\n别哄我"))
-        let note = try XCTUnwrap(prompt.range(of: "What you have learned about talking with them (ways to talk, not things they said):\n- 工作上可以直说。"))
+        let prompt = PromptBuilder.systemPrompt(persona: "P", face: .honest, style: [.tooPolite], userNote: "Don't sugarcoat it",
+                                                understanding: "- Be direct about work.")
+        let own = try XCTUnwrap(prompt.range(of: "In their own words (this comes first):\nDon't sugarcoat it"))
+        let note = try XCTUnwrap(prompt.range(of: "What you have learned about talking with them (ways to talk, not things they said):\n- Be direct about work."))
         let rules = try XCTUnwrap(prompt.range(of: "From their ratings:"))
         XCTAssertTrue(own.lowerBound < note.lowerBound && note.lowerBound < rules.lowerBound)
         XCTAssertEqual(PromptBuilder.preferences(style: [], userNote: " ", understanding: nil), "")
@@ -57,7 +57,7 @@ final class UnderstandingTests: XCTestCase {
 
     func testNotesCanBeUndoneAndStartingOverKeepsTheirOwnWords() throws {
         let database = try AppDatabase.inMemory()
-        try database.setDocument(.userNote, "别哄我", origin: .user)
+        try database.setDocument(.userNote, "Don't sugarcoat it", origin: .user)
         try database.replaceUnderstanding(with: "- first", now: now)
         try database.replaceUnderstanding(with: "- second", now: now.addingTimeInterval(1))
         XCTAssertEqual(try database.document(.understanding)?.content, "- second")
@@ -69,7 +69,7 @@ final class UnderstandingTests: XCTestCase {
         try database.forgetLearned()
         XCTAssertNil(try database.document(.understanding))
         XCTAssertTrue(try database.feedback().isEmpty)
-        XCTAssertEqual(try database.document(.userNote)?.content, "别哄我")
+        XCTAssertEqual(try database.document(.userNote)?.content, "Don't sugarcoat it")
         try database.setDocument(.userNote, "  ", origin: .user)
         XCTAssertNil(try database.document(.userNote), "empty text removes the note")
     }
@@ -79,14 +79,14 @@ final class UnderstandingTests: XCTestCase {
         XCTAssertEqual(FeedbackReason(stored: "tooSoft"), .tooPolite)
         XCTAssertNil(FeedbackReason(stored: "tooManyQuestions"))
         let source = try AppDatabase.inMemory()
-        try source.setDocument(.userNote, "别哄我", origin: .user)
-        try source.replaceUnderstanding(with: "- 直说", now: now)
+        try source.setDocument(.userNote, "Don't sugarcoat it", origin: .user)
+        try source.replaceUnderstanding(with: "- Be direct", now: now)
         let full = try BackupArchive.decode(try BackupArchive.encode(try source.backupContent()))
         XCTAssertEqual(full.documents.map(\.key), ["understanding", "user_note"])
         XCTAssertTrue(try source.backupContent(PackSelection()).documents.isEmpty)
         let target = try AppDatabase.inMemory()
         try target.replaceAll(with: full)
-        XCTAssertEqual(try target.document(.userNote)?.content, "别哄我")
+        XCTAssertEqual(try target.document(.userNote)?.content, "Don't sugarcoat it")
         XCTAssertEqual(try target.document(.understanding)?.origin, .model)
         try target.deleteEverything()
         XCTAssertNil(try target.document(.userNote))

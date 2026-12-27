@@ -7,6 +7,7 @@ import Foundation
 /// - `-ms-reset`: start from a clean install state (deletes all local data).
 /// - `-ms-skip-intro`: go straight to the tab bar.
 /// - `-ms-sample-data`: add a few sample records when the store is empty.
+/// - `-ms-sample-stats`: add three weeks of spending, blood pressure, weight and runs.
 /// - `-ms-sample-talk`: add a short conversation that ended 35 minutes ago (check-in card, rating replies).
 @MainActor
 enum DeveloperLaunchOptions {
@@ -31,6 +32,36 @@ enum DeveloperLaunchOptions {
             }
             model.didChangeData()
         }
+        if arguments.contains("-ms-sample-stats") {
+            for daysAgo in 0..<21 {
+                let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+                let wave = Decimal((daysAgo * 7) % 11)
+                var drafts = [RecordDraft(category: .ledger, body: "Lunch", data: LedgerData(amount: 28 + wave, spend: .food, account: daysAgo % 3 == 0 ? "Cash" : "Visa").json)]
+                if daysAgo % 4 == 0 {
+                    drafts.append(RecordDraft(category: .ledger, body: "Taxi", data: LedgerData(amount: 40 + wave, spend: .transport, account: "PayPal").json))
+                    drafts.append(RecordDraft(category: .health, body: "Went for a run", data: RecordData(measures: [Measure(name: "Running distance", value: 3 + wave / 4, unit: "km", kind: .sum)]).json))
+                }
+                if daysAgo % 2 == 0 {
+                    drafts.append(RecordDraft(category: .health, body: "Blood pressure", data: RecordData(measures: [
+                        Measure(name: "Systolic pressure", value: 120 + wave, unit: "mmHg", kind: .level),
+                        Measure(name: "Diastolic pressure", value: 76 + wave / 2, unit: "mmHg", kind: .level)]).json))
+                }
+                if daysAgo % 3 == 0 {
+                    drafts.append(RecordDraft(category: .health, body: "Headache again", data: RecordData(measures: [
+                        Measure(name: "Headache", text: daysAgo % 9 == 0 ? "strong" : "mild", kind: .label)]).json))
+                }
+                if daysAgo == 7 {
+                    drafts.append(RecordDraft(category: .health, body: "Body weight 151 lbs", data: RecordData(measures: [
+                        Measure(name: "Body weight", value: 151, unit: "lbs", kind: .level)]).json))
+                }
+                if daysAgo % 5 == 0 {
+                    drafts.append(RecordDraft(category: .health, body: "Weight", data: RecordData(measures: [Measure(name: "Weight", value: 68 + wave / 10, unit: "kg", kind: .level)]).json))
+                }
+                _ = try? model.database.add(drafts, source: .manual, occurredAt: day)
+            }
+            _ = try? model.database.add([RecordDraft(category: .ledger, body: "Salary", data: LedgerData(amount: 9000, income: true, account: "Checking account").json)], source: .manual)
+            model.didChangeData()
+        }
         if arguments.contains("-ms-sample-data"), (try? model.database.entries().isEmpty) ?? false {
             _ = try? model.database.add(sampleRecords, source: .manual)
             // A few earlier days so the calendar has something to show.
@@ -51,6 +82,7 @@ enum DeveloperLaunchOptions {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         let model = AppModel(database: database, defaults: defaults, keychain: keychain,
                              lock: AppLock(defaults: defaults, keychain: keychain), safetySnapshot: SafetySnapshot(folder: folder))
+        model.schedulesNotifications = false
         apply(to: model)
         return model
     }
@@ -79,28 +111,28 @@ enum DeveloperLaunchOptions {
     }
 
     static let earlier: [(Int, [RecordDraft])] = [
-        (1, [RecordDraft(category: .journal, body: "下班路上看到很好的晚霞，站了一会儿。"), RecordDraft(category: .mood, body: "平静，有点想家")]),
-        (2, [RecordDraft(category: .ledger, body: "咖啡 28"), RecordDraft(category: .sleep, body: "睡了七个半小时，醒来很轻松")]),
-        (4, [RecordDraft(category: .journal, body: "第一次把想法讲给别人听，对方没有打断我。"), RecordDraft(category: .people, body: "小林喜欢不加糖的拿铁"), RecordDraft(category: .ideas, body: "做一个只给自己看的年度回顾")]),
-        (6, [RecordDraft(category: .health, body: "跑步三公里，膝盖有点酸")])
+        (1, [RecordDraft(category: .journal, body: "Beautiful sunset on the way home. I stood there for a while."), RecordDraft(category: .mood, body: "Calm, a little homesick")]),
+        (2, [RecordDraft(category: .ledger, body: "Coffee 28"), RecordDraft(category: .sleep, body: "Slept seven and a half hours, woke up rested")]),
+        (4, [RecordDraft(category: .journal, body: "Told someone my idea for the first time. They didn't interrupt me."), RecordDraft(category: .people, body: "Sam likes lattes without sugar"), RecordDraft(category: .ideas, body: "Make a year in review just for me")]),
+        (6, [RecordDraft(category: .health, body: "Ran three kilometers, knee a bit sore")])
     ]
 
     static let sampleTalk: [(ChatRole, String)] = [
-        (.user, "今天又被领导当众批评了。"),
-        (.assistant, "当众被说，那种委屈比批评本身还难受。"),
-        (.user, "我其实已经很努力了。"),
-        (.assistant, "你说已经很努力了，可那一刻好像谁都没看见。"),
-        (.user, "算了，明天还得上班。"),
-        (.assistant, "嗯，先把今天放下。明天的事明天再说。")
+        (.user, "My boss criticized me in front of everyone again."),
+        (.assistant, "In front of everyone. That part probably stings more than the criticism."),
+        (.user, "I've honestly been trying so hard."),
+        (.assistant, "All that effort, and in that moment nobody seemed to see it."),
+        (.user, "Whatever. I still have work tomorrow."),
+        (.assistant, "Then put today down for now. Tomorrow can wait until tomorrow.")
     ]
 
     static let sampleRecords: [RecordDraft] = [
-        RecordDraft(category: .journal, body: "和妹妹吵了一句。其实我想说的是：我很累。"),
-        RecordDraft(category: .ledger, body: "午饭 35，和小林吃面"),
-        RecordDraft(category: .mood, body: "有点失落，小林换了新工作"),
-        RecordDraft(category: .books, body: "读完了《长日留痕》"),
-        RecordDraft(category: .sleep, body: "又只睡了五个小时"),
-        RecordDraft(category: .ideas, body: "周末试试不看手机两个小时")
+        RecordDraft(category: .journal, body: "Snapped at my sister. What I really wanted to say was: I am tired."),
+        RecordDraft(category: .ledger, body: "Lunch 35, noodles with Sam"),
+        RecordDraft(category: .mood, body: "A bit down. Sam is leaving for a new job"),
+        RecordDraft(category: .books, body: "Finished The Remains of the Day"),
+        RecordDraft(category: .sleep, body: "Only five hours of sleep again"),
+        RecordDraft(category: .ideas, body: "Try two hours without my phone this weekend")
     ]
 }
 #endif

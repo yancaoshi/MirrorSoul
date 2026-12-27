@@ -112,14 +112,14 @@ final class DataFlowTests: XCTestCase {
         snap("ui-checkin")
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["How did our last talk feel?"].waitForNonExistence(timeout: 5))
-        for reply in ["当众被说，那种委屈比批评本身还难受。", "你说已经很努力了，可那一刻好像谁都没看见。"] {
+        for reply in ["In front of everyone. That part probably stings more than the criticism.", "All that effort, and in that moment nobody seemed to see it."] {
             XCTAssertTrue(app.staticTexts[reply].waitForExistence(timeout: 5))
             // One tap on the thumb under that reply: the replies are first, second in order.
-            app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("当众") ? 0 : 1).tap()
+            app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("In front") ? 0 : 1).tap()
             tap("Said too much")
-            if reply.hasPrefix("当众") { snap("ui-reasons") }
+            if reply.hasPrefix("In front") { snap("ui-reasons") }
             tap("Done")
-            XCTAssertTrue(app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("当众") ? 0 : 1).waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons.matching(identifier: "Not quite").element(boundBy: reply.hasPrefix("In front") ? 0 : 1).waitForExistence(timeout: 5))
         }
         app.tabBars.buttons["Settings"].tap()
         let mirror = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mirror'")).firstMatch // "Mirror, Honest"
@@ -144,6 +144,57 @@ final class DataFlowTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Talk"].waitForExistence(timeout: 8), "the guide must show only once")
+    }
+
+    func testStatisticsForMoneyAndForAnyNumbers() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-ms-skip-intro", "-ms-sample-stats", "-ms-tab", "library",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        for (category, expected) in [("Ledger", "What it went on"), ("Health", "Systolic pressure")] {
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", category)).firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10), category)
+            card.tap()
+            tap("Statistics")
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", expected)).firstMatch.waitForExistence(timeout: 5), expected)
+            sleep(1)
+            snap("ui-stats-\(category)")
+            if category == "Health" {
+                // "Weight" in kg and "Body weight" in lbs become one line.
+                let merge = app.buttons["stats.merge"]
+                XCTAssertTrue(merge.waitForExistence(timeout: 5))
+                merge.tap()
+                XCTAssertTrue(merge.waitForNonExistence(timeout: 5))
+                XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Body weight'")).firstMatch.exists)
+                snap("ui-stats-merged")
+                for _ in 0..<3 { app.swipeUp() }
+                XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'mild'")).firstMatch.exists)
+                snap("ui-stats-words")
+            }
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+    }
+
+    func testTheAppIconCanBeChangedAndPutBack() {
+        launch()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Icon'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        row.tap()
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for choice in ["dog", "cat"] {
+            let button = app.buttons["icon.\(choice)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 8))
+            button.tap()
+            // iOS announces the change itself.
+            let ok = system.buttons["OK"].firstMatch.waitForExistence(timeout: 8) ? system.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch
+            // The first tap can land while the alert is still arriving.
+            for _ in 0..<3 where ok.waitForExistence(timeout: 2) {
+                sleep(1)
+                ok.tap()
+            }
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ AND isSelected == true", "icon.\(choice)")).firstMatch.waitForExistence(timeout: 8), choice)
+            snap("ui-icon-" + choice)
+        }
     }
 
     func testLedgerColumnsFilterAndCalendarHasWeekMonthYear() {

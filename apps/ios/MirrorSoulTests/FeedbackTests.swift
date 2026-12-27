@@ -49,7 +49,7 @@ final class FeedbackTests: XCTestCase {
 
     func testFeedbackIsStoredReplacedAndOutlivesItsMessage() throws {
         let database = try AppDatabase.inMemory()
-        let reply = try database.addMessage(role: .assistant, content: "嗯。", face: .gentle)
+        let reply = try database.addMessage(role: .assistant, content: "Mm.", face: .gentle)
         // Distinct times: rows written in the same millisecond have no defined order.
         try database.addFeedback(messageID: reply.id, kind: .reply, rating: .bad, reasons: [.tooMuch, .tooGeneric], face: .gentle, now: now)
         try database.addFeedback(messageID: reply.id, kind: .reply, rating: .good, reasons: [], face: .gentle, now: now.addingTimeInterval(1))
@@ -63,7 +63,7 @@ final class FeedbackTests: XCTestCase {
 
     func testFeedbackTravelsInFullBackupsOnly() throws {
         let source = try AppDatabase.inMemory()
-        let reply = try source.addMessage(role: .assistant, content: "在。", face: .honest)
+        let reply = try source.addMessage(role: .assistant, content: "Here.", face: .honest)
         try source.addFeedback(messageID: reply.id, kind: .reply, rating: .bad, reasons: [.notSincere], face: .honest)
         let full = try BackupArchive.decode(try BackupArchive.encode(try source.backupContent()))
         XCTAssertEqual(full.feedback.count, 1)

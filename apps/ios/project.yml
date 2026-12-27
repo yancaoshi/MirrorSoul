@@ -7,6 +7,10 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: en
+  # Languages the app is meant to ship in. Only English and Simplified Chinese are translated so far. The others
+  # are listed in Xcode's String Catalog but stay out of the built app until Localizable.xcstrings has their texts,
+  # so nobody sees a half-translated one. XcodeGen has no setting for this, hence the script.
+  postGenCommand: scripts/add-languages.sh
 packages:
   GRDB:
     url: https://github.com/groue/GRDB.swift
@@ -55,6 +59,7 @@ targets:
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "MirrorSoul turns what you say into text on this device so it can be saved as records."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "MirrorSoul listens only while you hold a recording open, to turn your voice into records."
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconDog
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug:

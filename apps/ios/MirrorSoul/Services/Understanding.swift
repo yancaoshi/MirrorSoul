@@ -10,6 +10,8 @@ struct MirrorDocument: Equatable, Sendable {
         case understanding
         /// The note before the last update, so it can be undone.
         case understandingPrevious = "understanding_previous"
+        /// Which measure names mean the same thing (`MeasureCatalog`, JSON). Never sent as such.
+        case measureCatalog = "measure_catalog"
     }
     enum Origin: String, Sendable { case user, model }
 

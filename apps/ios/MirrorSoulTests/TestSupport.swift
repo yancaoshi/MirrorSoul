@@ -5,7 +5,7 @@ struct StubClassifier: RecordClassifier {
     var result: Result<[RecordDraft], StubError>
     var delay: TimeInterval = 0
 
-    func classify(_ text: String) async throws -> [RecordDraft] {
+    func classify(_ text: String, into category: RecordCategory?) async throws -> [RecordDraft] {
         if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
         return try result.get()
     }

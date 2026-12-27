@@ -65,32 +65,50 @@ struct CategoryView: View {
 
     @Environment(AppModel.self) private var model
     @State private var input = ""
-    @State private var showsCalendar = false
+    @State private var pane: Pane = .list
+    /// Statistics appear once there is a number to show, or an earlier record to read one from.
+    @State private var hasStats = false
+    /// Typed words on their way through reading and checking.
+    @State private var typedCapture: TypedCapture?
     @State private var speaking = false
-    @State private var saving = false
     @State private var savedCount = 0
-    @State private var saveFailed = false
+
+    enum Pane { case list, calendar, stats }
 
     var body: some View {
         Group {
-            if showsCalendar {
-                RecordCalendarView(category: category, showsComposeButton: false)
-            } else if category == .ledger {
-                LedgerView()
-            } else {
-                RecordListView(category: category, showsComposeButton: false)
+            switch pane {
+            case .calendar: RecordCalendarView(category: category, showsComposeButton: false)
+            case .stats: StatsView(category: category)
+            case .list:
+                if category == .reminders {
+                    RemindersView()
+                } else if category == .ledger {
+                    LedgerView()
+                } else {
+                    RecordListView(category: category, showsComposeButton: false)
+                }
             }
         }
             .safeAreaInset(edge: .top, spacing: 0) {
-                Picker("View", selection: $showsCalendar.animation(.smooth)) {
-                    Text("List").tag(false)
-                    Text("Calendar").tag(true)
+                // Reminders are a list: the day they were written says nothing about them.
+                if category != .reminders {
+                Picker("View", selection: $pane.animation(.smooth)) {
+                    Text("List").tag(Pane.list)
+                    Text("Calendar").tag(Pane.calendar)
+                    if hasStats { Text("Statistics").tag(Pane.stats) }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(Warmth.background)
-                .sensoryFeedback(.selection, trigger: showsCalendar)
+                .sensoryFeedback(.selection, trigger: pane)
+                }
+            }
+            .task(id: model.revision) {
+                let entries = (try? model.database.entries(in: category)) ?? []
+                hasStats = Stats.hasAny(entries) || (model.canTalk && !model.earlierRecords(in: category).isEmpty)
+                if !hasStats, pane == .stats { pane = .list }
             }
             .navigationTitle(Text(category.title))
             .navigationBarTitleDisplayMode(.inline)
@@ -121,7 +139,6 @@ struct CategoryView: View {
                                 .frame(width: 36, height: 36)
                         }
                         .buttonStyle(.prominentCircle)
-                        .disabled(saving)
                         .accessibilityLabel(Text("Add"))
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                     }
@@ -132,22 +149,26 @@ struct CategoryView: View {
                 .padding(.vertical, 8)
                 .background(Warmth.background)
             }
-            .saveFailedAlert($saveFailed)
             .sheet(isPresented: $speaking) {
                 CaptureSheet(category: category)
+            }
+            .sheet(item: $typedCapture) { capture in
+                // The words stay in the field until they are saved.
+                CaptureSheet(category: category, typedText: capture.text) {
+                    input = ""
+                    savedCount += 1
+                }
             }
     }
 
     private func add() {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        do {
-            _ = try model.database.add([RecordDraft(category: category, body: text)], source: .categoryInput)
-            input = ""
-            model.didChangeData()
-            savedCount += 1
-        } catch {
-            saveFailed = true // the words stay in the field
-        }
+        typedCapture = TypedCapture(text: text)
+    }
+
+    private struct TypedCapture: Identifiable {
+        let id = UUID()
+        var text: String
     }
 }

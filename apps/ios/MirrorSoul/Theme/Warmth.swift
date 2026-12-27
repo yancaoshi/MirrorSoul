@@ -34,6 +34,7 @@ extension RecordCategory {
         case .health: return Color(light: Color(hex: 0xB5524D), dark: Color(hex: 0xE69A94))
         case .people: return Color(light: Color(hex: 0x6B8247), dark: Color(hex: 0xA9C27F))
         case .ideas: return Color(light: Color(hex: 0xB07A1E), dark: Color(hex: 0xE8BB62))
+        case .reminders: return Color(light: Color(hex: 0x2F7F78), dark: Color(hex: 0x7FC4BC))
         }
     }
 }

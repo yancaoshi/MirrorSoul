@@ -9,6 +9,7 @@ struct LedgerView: View {
     @State private var from = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
     @State private var to = Date()
     @State private var spends: Set<SpendCategory> = []
+    @State private var accounts: Set<String> = []
     @State private var sort: Sort = .newest
     @State private var choosingDates = false
     @State private var pendingDelete: RecordEntry?
@@ -47,6 +48,7 @@ struct LedgerView: View {
     private var rows: [RecordEntry] {
         let filtered = entries.filter { entry in
             if let dates, !dates.contains(entry.occurredAt) { return false }
+            if !accounts.isEmpty, !accounts.contains(entry.ledger.account ?? "") { return false }
             return spends.isEmpty || (!entry.ledger.income && spends.contains(entry.ledger.spend))
         }
         switch sort {
@@ -87,6 +89,7 @@ struct LedgerView: View {
         .animation(.smooth(duration: 0.3), value: shown.map(\.id))
         .sensoryFeedback(.selection, trigger: range)
         .sensoryFeedback(.selection, trigger: spends)
+        .sensoryFeedback(.selection, trigger: accounts)
         .sensoryFeedback(.selection, trigger: sort)
         .navigationDestination(for: RecordEntry.self) { EntryDetailView(entryID: $0.id) }
         .sheet(isPresented: $choosingDates) {
@@ -115,6 +118,9 @@ struct LedgerView: View {
         }
         .task(id: model.revision) { entries = (try? model.database.entries(in: .ledger)) ?? [] }
     }
+
+    /// Accounts that were ever named, for the filter.
+    private var knownAccounts: [String] { Set(entries.compactMap(\.ledger.account)).sorted() }
 
     private func totals(_ shown: [RecordEntry]) -> some View {
         HStack(alignment: .firstTextBaseline) {
@@ -159,8 +165,9 @@ struct LedgerView: View {
             Menu {
                 Button {
                     spends = []
+                    accounts = []
                 } label: {
-                    if spends.isEmpty { Label("All", systemImage: "checkmark") } else { Text("All") }
+                    if spends.isEmpty, accounts.isEmpty { Label("All", systemImage: "checkmark") } else { Text("All") }
                 }
                 ForEach(SpendCategory.allCases) { spend in
                     Toggle(isOn: Binding(get: { spends.contains(spend) },
@@ -168,9 +175,18 @@ struct LedgerView: View {
                         Label { Text(spend.title) } icon: { Image(systemName: spend.symbol) }
                     }
                 }
+                if !knownAccounts.isEmpty {
+                    Section("Account") {
+                        ForEach(knownAccounts, id: \.self) { account in
+                            Toggle(isOn: Binding(get: { accounts.contains(account) },
+                                                 set: { if $0 { accounts.insert(account) } else { accounts.remove(account) } })) {
+                                Text(verbatim: account)
+                            }
+                        }
+                    }
+                }
             } label: {
-                column(spends.count == 1 ? spends.first!.title : (spends.isEmpty ? "Category" : "\(spends.count) categories"),
-                       active: !spends.isEmpty)
+                column(filterTitle, active: !spends.isEmpty || !accounts.isEmpty)
             }
             .accessibilityIdentifier("ledger.column.category")
             .frame(maxWidth: .infinity)
@@ -188,6 +204,15 @@ struct LedgerView: View {
         }
         .textCase(nil)
         .padding(.vertical, 4)
+    }
+
+    private var filterTitle: LocalizedStringResource {
+        switch (spends.count, accounts.count) {
+        case (0, 0): "Category"
+        case (1, 0): spends.first!.title
+        case (0, 1): "\(accounts.first!)"
+        default: "\(spends.count + accounts.count) filters"
+        }
     }
 
     private func column(_ title: LocalizedStringResource, active: Bool) -> some View {
@@ -216,11 +241,17 @@ private struct LedgerRow: View {
                 .foregroundStyle(RecordCategory.ledger.tint)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
-                Text(data.income ? LocalizedStringResource("Income") : data.spend.title).font(.subheadline.weight(.medium))
+                HStack(spacing: 6) {
+                    Text(data.income ? LocalizedStringResource("Income") : data.spend.title).font(.subheadline.weight(.medium))
+                    if let account = data.account {
+                        Text(verbatim: account).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .lineLimit(1)
                 Text(entry.body).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Text(verbatim: data.amount.map { (data.income ? "+" : "") + $0.money } ?? "—")
+            Text(verbatim: data.amountText ?? "—")
                 .font(.body.monospacedDigit())
                 .foregroundStyle(data.income ? Color.green : Color.primary)
         }

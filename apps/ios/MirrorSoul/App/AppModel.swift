@@ -41,6 +41,15 @@ final class AppModel {
 
     func didChangeData() { revision += 1 }
 
+    /// Off for UI tests and previews: throwaway data must not ring on the device.
+    var schedulesNotifications = true
+
+    /// Rebuilds the pending notifications from the reminders on file.
+    func syncReminders() async {
+        guard schedulesNotifications else { return }
+        await ReminderScheduler.sync((try? database.entries(in: .reminders)) ?? [], hidesText: lock.isEnabled)
+    }
+
     // MARK: BYOK
 
     var apiKey: String { keychain.get() ?? "" }
@@ -94,8 +103,57 @@ final class AppModel {
 
     var captureService: CaptureService {
         let config = consentedLLMConfig
-        let classifier = LLMRecordClassifier(client: chatClient, config: { config })
+        let known = config == nil ? KnownNames() : KnownNames(entries: (try? database.entries()) ?? [], catalog: measureCatalog)
+        let classifier = LLMRecordClassifier(client: chatClient, config: { config }, known: known)
         return CaptureService(database: database, classifier: classifier)
+    }
+
+    // MARK: Names of measures
+
+    var measureCatalog: MeasureCatalog { MeasureCatalog.decode((try? database.document(.measureCatalog))?.content) }
+
+    func updateMeasureCatalog(_ change: (inout MeasureCatalog) -> Void) {
+        var catalog = measureCatalog
+        change(&catalog)
+        try? database.setDocument(.measureCatalog, catalog.json, origin: .user)
+        didChangeData()
+    }
+
+    // MARK: Numbers in records saved before they were read (PRD C4)
+
+    /// How many are left while earlier records are being read; nil when idle.
+    private(set) var earlierLeft: Int?
+
+    func earlierRecords(in category: RecordCategory) -> [RecordEntry] {
+        guard [.ledger, .health, .sleep, .mood, .books].contains(category) else { return [] }
+        return ((try? database.entries(in: category)) ?? []).filter(\.mayHoldUnreadNumbers)
+    }
+
+    /// Reads them one by one; only `data` changes, never the words or the date. False = the model couldn't be
+    /// reached; what was read so far is kept and the rest can be tried again.
+    func readEarlierRecords(in category: RecordCategory) async -> Bool {
+        guard earlierLeft == nil, let config = consentedLLMConfig else { return false }
+        let entries = earlierRecords(in: category)
+        defer { earlierLeft = nil; didChangeData() }
+        for (index, entry) in entries.enumerated() {
+            earlierLeft = entries.count - index
+            let classifier = LLMRecordClassifier(client: chatClient, config: { config },
+                                                 known: KnownNames(entries: (try? database.entries(in: category)) ?? [], catalog: measureCatalog),
+                                                 now: { entry.occurredAt })
+            guard let drafts = try? await withTimeout(seconds: AppConfig.BYOK.classifyTimeout, {
+                try await classifier.classify(entry.body, into: category)
+            }) else { return false }
+            let data: String?
+            if category == .ledger {
+                // One record holds one amount: keep the first, as the words were read before.
+                let ledger = drafts.lazy.compactMap { LedgerData.decode($0.data) }.first ?? LedgerData.parse(entry.body)
+                data = ledger.json
+            } else {
+                data = RecordData(measures: drafts.flatMap { RecordData.decode($0.data)?.measures ?? [] }).json
+            }
+            try? database.setData(id: entry.id, data: data)
+        }
+        return true
     }
 
     /// One tiny request to check the connection (first-run wizard, model settings).

@@ -14,7 +14,7 @@ struct RecordEntry: Identifiable, Hashable, Sendable {
     var category: RecordCategory
     var title: String?
     var body: String
-    /// Columns for categories that have them (ledger), as JSON.
+    /// What was read from the words, as JSON: `LedgerData` for the ledger, `RecordData` for the rest.
     var data: String? = nil
     var occurredAt: Date
     var tzOffsetMinutes: Int
@@ -32,9 +32,20 @@ struct RecordEntry: Identifiable, Hashable, Sendable {
     }
 }
 
+extension RecordDraft {
+    /// The record as it would look once saved, so it can be shown and edited before that.
+    func preview(now: Date = Date()) -> RecordEntry {
+        RecordEntry(id: UUIDv7.make(), category: category, title: nil, body: body, data: data,
+                    occurredAt: occurredAt ?? now, tzOffsetMinutes: 0, source: .manual, sourceMessageID: nil,
+                    captureID: nil, createdAt: now, updatedAt: now)
+    }
+}
+
 /// A record that is not saved yet.
 struct RecordDraft: Hashable, Sendable {
     var category: RecordCategory
     var body: String
     var data: String? = nil
+    /// When it happened, if the words said another day. Nil = now (or the day being written for).
+    var occurredAt: Date? = nil
 }

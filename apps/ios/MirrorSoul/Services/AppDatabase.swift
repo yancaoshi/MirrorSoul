@@ -103,6 +103,12 @@ final class AppDatabase: @unchecked Sendable {
                 );
                 """)
         }
+        migrator.registerMigration("v4-reminders") { db in
+            try db.execute(sql: """
+                INSERT OR IGNORE INTO categories (id, key, name, icon, origin, sort, created_at)
+                VALUES ('reminders', 'reminders', 'reminders', 'bell', 'builtin', 8, ?)
+                """, arguments: [Date().unixMillis])
+        }
         return migrator
     }
 
@@ -161,17 +167,16 @@ final class AppDatabase: @unchecked Sendable {
     /// `occurredAt` lets a record be written for an earlier day (calendar view); it defaults to `now`.
     func add(_ drafts: [RecordDraft], source: EntrySource, captureID: String? = nil, sourceMessageID: String? = nil,
              occurredAt: Date? = nil, now: Date = Date()) throws -> [RecordEntry] {
-        let happened = occurredAt ?? now
-        let offset = TimeZone.current.secondsFromGMT(for: happened) / 60
         let entries = drafts.map { draft in
-            RecordEntry(
+            let happened = draft.occurredAt ?? occurredAt ?? now
+            return RecordEntry(
                 id: UUIDv7.make(date: now),
                 category: draft.category,
                 title: nil,
                 body: draft.body.trimmingCharacters(in: .whitespacesAndNewlines),
                 data: draft.data,
                 occurredAt: happened,
-                tzOffsetMinutes: offset,
+                tzOffsetMinutes: TimeZone.current.secondsFromGMT(for: happened) / 60,
                 source: source,
                 sourceMessageID: sourceMessageID,
                 captureID: captureID,
@@ -195,9 +200,21 @@ final class AppDatabase: @unchecked Sendable {
         return entries
     }
 
-    /// `data` nil means "read the columns from the text again".
-    func updateEntry(id: String, body: String, category: RecordCategory, data: String? = nil, now: Date = Date()) throws {
+    /// Adds what was read from an earlier record's words; the words themselves don't change.
+    func setData(id: String, data: String?, now: Date = Date()) throws {
         try dbQueue.write { db in
+            try db.execute(sql: "UPDATE entries SET data = ?, updated_at = ? WHERE id = ?", arguments: [data, now.unixMillis, id])
+        }
+    }
+
+    /// `data` nil means "read the columns from the text again".
+    func updateEntry(id: String, body: String, category: RecordCategory, data: String? = nil, occurredAt: Date? = nil,
+                     now: Date = Date()) throws {
+        try dbQueue.write { db in
+            if let occurredAt {
+                try db.execute(sql: "UPDATE entries SET occurred_at = ?, tz_offset_min = ? WHERE id = ?",
+                               arguments: [occurredAt.unixMillis, TimeZone.current.secondsFromGMT(for: occurredAt) / 60, id])
+            }
             try db.execute(
                 sql: "UPDATE entries SET body = ?, category_id = ?, data = ?, updated_at = ? WHERE id = ?",
                 arguments: [body.trimmingCharacters(in: .whitespacesAndNewlines), category.rawValue, data, now.unixMillis, id]

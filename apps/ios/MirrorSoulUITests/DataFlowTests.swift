@@ -228,7 +228,7 @@ final class DataFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 8))
         row.tap()
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for choice in ["dog", "cat"] {
+        for choice in ["dog", "man", "woman", "cat"] {
             let button = app.buttons["icon.\(choice)"]
             XCTAssertTrue(button.waitForExistence(timeout: 8))
             button.tap()

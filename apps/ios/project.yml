@@ -61,7 +61,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "MirrorSoul uses the camera when you take a photo to show your mirror. A small copy stays in that chat until you clear it."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "MirrorSoul listens only while you hold a recording open, to turn your voice into records."
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconDog
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconDog AppIconMan AppIconWoman
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug:

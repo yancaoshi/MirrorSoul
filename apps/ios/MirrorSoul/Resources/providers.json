@@ -2,8 +2,7 @@
   "schemaVersion": 1,
   "defaultProviderId": "gemini",
   "notes": {
-    "en": "Edit this file to add providers. All entries must speak OpenAI Chat Completions. Community catalogs are reference-only — MirrorSoul ships its own curated list.",
-    "zh": "可直接编辑本文件添加供应商。需兼容 OpenAI Chat Completions。社区目录仅作参考，应用内以本清单为准。"
+    "en": "Edit this file to add providers. All entries must speak OpenAI Chat Completions. Community catalogs are reference-only — MirrorSoul ships its own curated list."
   },
   "communityCatalogs": [
     {

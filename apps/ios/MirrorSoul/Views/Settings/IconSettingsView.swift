@@ -3,7 +3,7 @@ import UIKit
 
 /// The app icons to choose from (PRD D12). The cat is the default.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case cat, dog
+    case cat, dog, man, woman
 
     var id: String { rawValue }
 
@@ -12,6 +12,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         switch self {
         case .cat: nil
         case .dog: "AppIconDog"
+        case .man: "AppIconMan"
+        case .woman: "AppIconWoman"
         }
     }
 
@@ -19,6 +21,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         switch self {
         case .cat: "IconCat"
         case .dog: "IconDog"
+        case .man: "IconMan"
+        case .woman: "IconWoman"
         }
     }
 
@@ -26,6 +30,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         switch self {
         case .cat: "Cat"
         case .dog: "Dog"
+        case .man: "Man"
+        case .woman: "Woman"
         }
     }
 

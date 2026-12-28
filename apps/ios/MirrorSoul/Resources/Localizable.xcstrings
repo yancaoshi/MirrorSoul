@@ -1845,6 +1845,16 @@
         }
       }
     },
+    "Man": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "男生"
+          }
+        }
+      }
+    },
     "Manage": {
       "localizations": {
         "zh-Hans": {
@@ -3761,6 +3771,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间"
+          }
+        }
+      }
+    },
+    "Woman": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "女生"
           }
         }
       }

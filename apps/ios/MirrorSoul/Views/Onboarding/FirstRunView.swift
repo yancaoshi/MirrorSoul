@@ -33,7 +33,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
     var tab: (symbol: String, name: LocalizedStringKey) {
         switch self {
         case .talk: ("bubble.left", "Talk")
-        case .jot: ("mic.badge.plus", "Jot")
+        case .jot: ("waveform", "Jot")
         case .journal: ("book.closed", "Journal")
         case .data: ("gearshape", "Settings")
         }
@@ -51,7 +51,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
     var summary: LocalizedStringKey {
         switch self {
         case .talk: "A friend to turn to when you don't know who to tell."
-        case .jot: "Tap the middle button, say what happened, then tap stop."
+        case .jot: "Tap the voice button, say what happened, then send it."
         case .journal: "Look back at what you recorded."
         case .data: "Records are stored on this phone."
         }
@@ -72,7 +72,7 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .journal: [
             .init(symbol: "calendar", name: "Calendar", detail: "See your days by week, month or year. Dots show what each day holds."),
             .init(symbol: "magnifyingglass", name: "List and search", detail: "Read entries day by day and find any word."),
-            .init(symbol: "square.grid.2x2", name: "Library", detail: "Eight categories, each with its own records and input bar.")
+            .init(symbol: "square.grid.2x2", name: "Library", detail: "Five categories and your own, each with its own records and input bar.")
         ]
         case .data: [
             .init(symbol: "externaldrive", name: "Backup", detail: "A passphrase-encrypted file you can restore on a new phone."),

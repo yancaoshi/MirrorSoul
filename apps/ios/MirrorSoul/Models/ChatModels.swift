@@ -19,4 +19,6 @@ struct StoredMessage: Identifiable, Hashable, Sendable {
     var face: MirrorFace?
     var status: MessageStatus
     var createdAt: Date
+    /// It came with a photo. The photo itself is never kept (PRD C7).
+    var hadPhoto = false
 }

@@ -1,7 +1,6 @@
 import SwiftUI
-import UIKit
 
-/// The paper journal entries are read and written on (PRD D11). Only colour, grain and ink change.
+/// The paper journal entries are read and written on (PRD D11). Only the sheet and the ink change.
 enum JournalPaper: String, CaseIterable, Identifiable, Sendable {
     case auto, cream, rice, recycled, kraft, midnight
 
@@ -21,13 +20,14 @@ enum JournalPaper: String, CaseIterable, Identifiable, Sendable {
     /// Automatic = Cream by day, Midnight by night.
     func resolved(dark: Bool) -> JournalPaper { self == .auto ? (dark ? .midnight : .cream) : self }
 
-    private var values: (background: UInt32, ink: UInt32, secondary: UInt32, fibres: Int, fibreLength: CGFloat, strength: CGFloat) {
+    /// The colour is the texture's own average, shown until it is loaded.
+    private var values: (background: UInt32, ink: UInt32, secondary: UInt32, texture: String) {
         switch self {
-        case .auto, .cream: (0xFBF6EA, 0x2B2620, 0x6E6354, 1400, 1.5, 0.05)
-        case .rice: (0xF4EFE4, 0x1E1B18, 0x655B51, 900, 14, 0.09)
-        case .recycled: (0xE9E7E2, 0x22211F, 0x5B5953, 2600, 1.8, 0.16)
-        case .kraft: (0xD9C3A0, 0x33241A, 0x5E4630, 2200, 6, 0.18)
-        case .midnight: (0x171C29, 0xEDE6D6, 0xAAA190, 900, 1.2, 0.06)
+        case .auto, .cream: (0xF8EEDE, 0x2B2620, 0x665A4B, "PaperCream")
+        case .rice: (0xE9E3D9, 0x1E1B18, 0x5A5148, "PaperRice")
+        case .recycled: (0xDEDFD2, 0x20231E, 0x4F554A, "PaperRecycled")
+        case .kraft: (0xCEAF87, 0x2C1D13, 0x4A3421, "PaperKraft")
+        case .midnight: (0x1E2638, 0xEDE6D6, 0xB4AB9A, "PaperMidnight")
         }
     }
 
@@ -36,30 +36,8 @@ enum JournalPaper: String, CaseIterable, Identifiable, Sendable {
     var secondaryInk: Color { Color(hex: values.secondary) }
     var scheme: ColorScheme { self == .midnight ? .dark : .light }
 
-    /// Grain generated once per paper and tiled; the same every time, no bundled images.
-    @MainActor private static var tiles: [JournalPaper: UIImage] = [:]
-
-    @MainActor var grain: UIImage {
-        if let tile = Self.tiles[self] { return tile }
-        let side: CGFloat = 220
-        var seed: UInt64 = 0x9E37_79B9
-        func next() -> CGFloat {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return CGFloat(seed >> 33) / CGFloat(UInt32.max >> 1)
-        }
-        let (_, _, _, fibres, length, strength) = values
-        let light = self == .midnight
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            for _ in 0..<fibres {
-                let x = next() * side, y = next() * side
-                let width = 0.6 + next() * length
-                UIColor(white: light ? 1 : 0.15, alpha: strength * (0.4 + next())).setFill()
-                context.fill(CGRect(x: x, y: y, width: width, height: 0.6 + next() * 0.7))
-            }
-        }
-        Self.tiles[self] = image
-        return image
-    }
+    /// A scan-like texture that repeats without seams (DesignSystem_Conventions §1.2).
+    var texture: Image { Image(values.texture) }
 }
 
 /// The sheet itself, edge to edge.
@@ -69,7 +47,7 @@ struct PaperBackground: View {
     var body: some View {
         ZStack {
             paper.background
-            Image(uiImage: paper.grain).resizable(resizingMode: .tile)
+            paper.texture.resizable(resizingMode: .tile)
         }
         .ignoresSafeArea()
     }
@@ -90,7 +68,7 @@ struct PaperPicker: View {
                     VStack(spacing: 6) {
                         ZStack {
                             shown.background
-                            Image(uiImage: shown.grain).resizable(resizingMode: .tile)
+                            shown.texture.resizable(resizingMode: .tile)
                             Text(verbatim: "Aa").font(.system(.title3, design: .serif)).foregroundStyle(shown.ink)
                         }
                         .frame(height: 64)

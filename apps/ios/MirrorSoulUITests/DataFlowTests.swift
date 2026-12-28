@@ -81,6 +81,7 @@ final class DataFlowTests: XCTestCase {
         launch("lock")
         let toggle = app.switches["App lock"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        sleep(2) // the page is still being pushed right after launch and swallows a tap
         toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
         enter("204816")
         XCTAssertTrue(app.staticTexts["Once more"].waitForExistence(timeout: 5))
@@ -175,6 +176,52 @@ final class DataFlowTests: XCTestCase {
         }
     }
 
+    func testImportShowsWhatItFoundThenSavesAndUndoes() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-ms-skip-intro", "-ms-sample-import", "-ms-tab", "settings", "-ms-open", "importing",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let save = app.buttons["import.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        snap("ui-import-preview")
+        save.tap()
+        XCTAssertTrue(app.staticTexts["3 records imported"].waitForExistence(timeout: 8))
+        snap("ui-import-done")
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ledger' AND label CONTAINS '3'")).firstMatch.waitForExistence(timeout: 8))
+        app.tabBars.buttons["Settings"].tap()
+        tap("Undo import")
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ledger' AND label CONTAINS 'Empty'")).firstMatch.waitForExistence(timeout: 8))
+    }
+
+    /// With scripted speech: the recognizer starts over after each silence, and nothing said may be lost.
+    func testSpeakingPausingAndTypingKeepTheWords() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-ms-skip-intro", "-ms-sample-speech", "-ms-tab", "journal",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        app.tabBars.buttons["Jot"].tap()
+        func words(_ text: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        XCTAssertTrue(words("Visa. Then I walked").waitForExistence(timeout: 15), "the second sentence replaced the first")
+        snap("ui-voice-1-speaking")
+        app.buttons["Pause"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Resume"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(words("Lunch was 35").exists)
+        snap("ui-voice-2-paused")
+        app.buttons["Resume"].firstMatch.tap()
+        XCTAssertTrue(words("nobody was around. I should").waitForExistence(timeout: 20))
+        XCTAssertTrue(words("Lunch was 35").exists)
+        snap("ui-voice-3-long")
+        app.buttons["Type"].firstMatch.tap()
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'Lunch was 35'")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6), "typing starts with what was said")
+        snap("ui-voice-4-typing")
+        XCTAssertTrue(app.buttons["capture.send"].isHittable)
+    }
+
     func testTheAppIconCanBeChangedAndPutBack() {
         launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Icon'")).firstMatch
@@ -225,5 +272,88 @@ final class DataFlowTests: XCTestCase {
     private func enter(_ pin: String) {
         for digit in pin { tap(String(digit)) }
         Thread.sleep(forTimeInterval: 0.8)
+    }
+
+    /// A tag gets a place of its own, what it holds shows there, and removing the place keeps the records.
+    func testATagBecomesACategoryAndCanBeRemovedAgain() {
+        launch(tab: "library")
+        for name in ["Journal", "Ledger", "Health", "To-do", "Notes"] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 8), name)
+        }
+        snap("library-five")
+        app.buttons["library.new"].tap()
+        let name = app.textFields["shelf.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        name.tap()
+        name.typeText("Books")
+        snap("shelf-editor")
+        app.navigationBars.buttons["Save"].tap()
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Books' AND label CONTAINS 'record'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        snap("library-shelf")
+        card.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Remains of the Day'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        snap("shelf-list")
+        row.tap()
+        tap("tag.Books")
+        XCTAssertTrue(app.textFields["Add to Books"].firstMatch.waitForExistence(timeout: 8) || app.textViews["Add to Books"].firstMatch.exists, "a tag opens its place")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("More")
+        tap("Remove")
+        app.buttons.matching(NSPredicate(format: "label == 'Remove'")).allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(app.buttons["library.new"].waitForExistence(timeout: 8))
+        XCTAssertFalse(card.exists)
+        XCTAssertTrue(app.buttons["Books"].firstMatch.waitForExistence(timeout: 8), "the tag is still there")
+    }
+
+    /// A record can be moved to To-do by hand, set to ring as an alarm, and ticked off.
+    func testATodoIsEditedAndTicked() {
+        launch(tab: "journal")
+        tap("List") // the last view is remembered
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Snapped at my sister'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        tap("Edit")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Category'")).firstMatch.tap()
+        tap("To-do")
+        let remind = app.switches["Remind me"].firstMatch
+        XCTAssertTrue(remind.waitForExistence(timeout: 8))
+        remind.switches.firstMatch.exists ? remind.switches.firstMatch.tap() : remind.tap()
+        tap("Alarm")
+        XCTAssertTrue(app.staticTexts["Rings even in silent mode, until you stop it."].waitForExistence(timeout: 5))
+        snap("todo-edit")
+        app.navigationBars.buttons["Save"].tap()
+        app.tabBars.buttons["Library"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'To-do'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Upcoming"].waitForExistence(timeout: 8))
+        snap("todo-list")
+        tap("Done")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Done ('")).firstMatch.waitForExistence(timeout: 8)
+                      || app.staticTexts["Done (1)"].exists)
+        snap("todo-done")
+    }
+
+    /// Something really arrives with the app closed. In the iOS 27.2 Simulator alarms are refused without asking (its
+    /// alarm service can't show the prompt), so what arrives there is the notification that stands in for a refused
+    /// alarm. The alarm itself has to be tried on a phone.
+    func testAnAlarmThatIsRefusedArrivesAsANotification() {
+        app = XCUIApplication()
+        app.launchArguments = ["-ms-isolated", isolation, "-ms-skip-intro", "-ms-sample-alarm", "-ms-tab", "library",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = system.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 10) { allow.tap() } // asked only once per install
+        XCUIDevice.shared.press(.home)
+        let ringing = system.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Take the bread out'")).firstMatch
+        let rang = ringing.waitForExistence(timeout: 100)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = "alarm"; shot.lifetime = .keepAlways; add(shot)
+        if let folder = ProcessInfo.processInfo.environment["SHOTS"] {
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("alarm.png"))
+        }
+        XCTAssertTrue(rang)
+        for name in ["Stop", "Slide to stop", "Close"] where system.buttons[name].firstMatch.exists { system.buttons[name].firstMatch.tap(); break }
     }
 }

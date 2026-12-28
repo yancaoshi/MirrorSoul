@@ -20,6 +20,24 @@ struct MainTabView: View {
         return .chat
     }()
     @State private var showCapture = false
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(AppConfig.Keys.jotHinted) private var jotHinted = false
+
+    /// Tests with throwaway data don't want something new lying over the screen.
+    private static var showsHints: Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        return !arguments.contains("-ms-isolated") || arguments.contains("-ms-jot-hint")
+        #else
+        return true
+        #endif
+    }
+
+    /// Jot is the main way in, so the system draws it as the prominent tab where it can.
+    private static var jotRole: TabRole? {
+        if #available(iOS 27.0, *) { .prominent } else { nil }
+    }
 
     var body: some View {
         TabView(selection: $selection) {
@@ -29,8 +47,10 @@ struct MainTabView: View {
             Tab("Journal", systemImage: "book.closed", value: AppTab.journal) {
                 JournalView()
             }
-            Tab("Jot", systemImage: "mic.badge.plus", value: AppTab.speak) {
+            Tab(value: AppTab.speak, role: Self.jotRole) {
                 Color.clear
+            } label: {
+                Label { Text("Jot") } icon: { JotIcon.image(at: settings.hue, dark: scheme == .dark) }
             }
             Tab("Library", systemImage: "square.grid.2x2", value: AppTab.library) {
                 LibraryView()
@@ -44,6 +64,16 @@ struct MainTabView: View {
             if newValue == .speak {
                 selection = oldValue
                 showCapture = true
+                jotHinted = true
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            // Only where the button stands alone at the end, without a label.
+            if #available(iOS 27.0, *), !jotHinted, Self.showsHints {
+                JotHint { withAnimation(.smooth) { jotHinted = true } }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 70)
+                    .transition(.scale(scale: 0.8, anchor: .bottomTrailing).combined(with: .opacity))
             }
         }
         .sheet(isPresented: $showCapture) {

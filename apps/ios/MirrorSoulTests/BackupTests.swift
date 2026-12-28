@@ -25,7 +25,7 @@ final class BackupTests: XCTestCase {
         let opened = try await BackupService.open(try Data(contentsOf: url), passphrase: passphrase)
         XCTAssertEqual(opened, content)
         let target = try AppDatabase.inMemory()
-        try target.add([RecordDraft(category: .mood, body: "will be replaced")], source: .manual)
+        try target.add([RecordDraft(category: .health, body: "will be replaced")], source: .manual)
         try target.replaceAll(with: opened)
         XCTAssertEqual(try target.entries(), try source.entries())
         XCTAssertEqual(try target.messages(), try source.messages())
@@ -93,7 +93,7 @@ final class BackupTests: XCTestCase {
     func testMergeAddsKeepsAndTakesTheNewerCopy() throws {
         let source = try sampleDatabase()
         let target = try AppDatabase.inMemory()
-        let own = try XCTUnwrap(try target.add([RecordDraft(category: .mood, body: "mine")], source: .manual).first)
+        let own = try XCTUnwrap(try target.add([RecordDraft(category: .health, body: "mine")], source: .manual).first)
         // Without the conversation the record's link to its message must not block the merge.
         let pack = try source.backupContent(PackSelection(includesConversation: false))
         XCTAssertEqual(try target.merge(pack), MergeResult(added: 2, updated: 0, unchanged: 0))
@@ -151,6 +151,14 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(text.components(separatedBy: "\n## ").count, 3)
         XCTAssertTrue(text.contains("line one\nline two 🌙"))
         XCTAssertTrue(text.contains("> I'm so tired\n> really, très"))
+    }
+
+    func testRestoringAFileWithoutTheConversationKeepsTheOneHere() throws {
+        let target = try AppDatabase.inMemory()
+        try target.addMessage(role: .user, content: "still here", face: nil)
+        try target.replaceAll(with: try sampleDatabase().backupContent(settings: settings, withConversation: false))
+        XCTAssertEqual(try target.messages().map(\.content), ["still here"])
+        XCTAssertEqual(try target.entries().count, 2)
     }
 
     func testPassphraseStrength() {

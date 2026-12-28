@@ -55,8 +55,8 @@ struct EntryDetailView: View {
                                     .warmCard()
                             }
                         }
-                        if entry.category == .reminders && !editing {
-                            Label { Text(verbatim: entry.reminder.summary) } icon: { Image(systemName: "bell") }
+                        if entry.category == .todo && !editing {
+                            Label { Text(verbatim: entry.reminder.summary) } icon: { Image(systemName: entry.reminder.due == nil ? "circle.dotted" : entry.reminder.alarm ? "alarm" : "bell") }
                                 .warmCard()
                         }
                         if !entry.measures.isEmpty && !editing {
@@ -78,6 +78,15 @@ struct EntryDetailView: View {
                                 .foregroundStyle(paper?.ink ?? Color.primary)
                                 .lineSpacing(10)
                                 .textSelection(.enabled)
+                            if !entry.tags.isEmpty {
+                                FlowLayout {
+                                    ForEach(entry.tags, id: \.self) { tag in
+                                        NavigationLink { CategoryView(scope: model.scope(for: tag)) } label: { TagChip(tag: tag) }
+                                            .buttonStyle(.pressableCard)
+                                            .accessibilityIdentifier("tag.\(tag)")
+                                    }
+                                }
+                            }
                         }
                     }
                     .padding(24)
@@ -164,7 +173,7 @@ struct EntryDetailView: View {
         guard let draft, let entry else { return }
         do {
             try model.database.updateEntry(id: entryID, body: draft.body, category: draft.category, data: draft.data,
-                                           occurredAt: draft.date == entry.occurredAt ? nil : draft.date)
+                                           occurredAt: draft.date == entry.occurredAt ? nil : draft.date, tags: draft.allTags)
             editing = false
             model.didChangeData()
         } catch {

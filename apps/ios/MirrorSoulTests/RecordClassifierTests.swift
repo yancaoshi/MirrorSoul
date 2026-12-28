@@ -31,7 +31,7 @@ final class RecordClassifierTests: XCTestCase {
 
     func testPromptListsEveryCategory() {
         for category in RecordCategory.allCases {
-            XCTAssertTrue(LLMRecordClassifier.systemPrompt().contains("- \(category.rawValue):"))
+            XCTAssertTrue(LLMRecordClassifier.systemPrompt().contains("- \(category.promptKey):"))
         }
     }
 

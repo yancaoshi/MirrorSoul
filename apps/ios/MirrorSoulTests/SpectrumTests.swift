@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import MirrorSoul
 
@@ -59,5 +60,45 @@ final class SpectrumTests: XCTestCase {
         }
         XCTAssertEqual(RainbowArc.position(for: CGPoint(x: 20, y: 150), center: center), 0)
         XCTAssertEqual(RainbowArc.position(for: CGPoint(x: 180, y: 150), center: center), 1)
+    }
+
+    // MARK: The palette made from it
+
+    func testEveryPaletteReadsAndKeepsCategoriesApart() {
+        for step in 0...100 {
+            let palette = Palette(position: Double(step) / 100)
+            for ink in [palette.companion, palette.spark] + Palette.hues.map(palette.ink) {
+                XCTAssertGreaterThanOrEqual(Spectrum.contrast(ink.light, palette.card.light), 4.5, "@ \(step)")
+                XCTAssertGreaterThanOrEqual(Spectrum.contrast(ink.dark, palette.card.dark), 4.5, "@ \(step)")
+            }
+            // Body text on every coloured surface.
+            for surface in [palette.background, palette.soft, palette.mainSoft, palette.companionSoft] {
+                XCTAssertGreaterThanOrEqual(Spectrum.contrast(surface.light, .init(r: 0, g: 0, b: 0)), 12)
+                XCTAssertGreaterThanOrEqual(Spectrum.contrast(surface.dark, white), 9)
+            }
+            let hues = [Palette.health, Palette.journal, Palette.ledger, Palette.todo, Palette.notes].map { Palette.lean($0, towards: palette.hue) }
+            for (a, b) in zip(hues, hues.dropFirst() + [hues[0] + 360]) { XCTAssertGreaterThanOrEqual(b - a, 24, "@ \(step)") }
+        }
+    }
+
+    func testOKLCHRoundTrips() {
+        for color in [Spectrum.RGB(r: 0.2, g: 0.5, b: 0.8), .init(r: 0.9, g: 0.3, b: 0.2), .init(r: 0.5, g: 0.5, b: 0.5)] {
+            let back = OKLCH(color).rgb
+            XCTAssertEqual(back.r, color.r, accuracy: 0.01)
+            XCTAssertEqual(back.g, color.g, accuracy: 0.01)
+            XCTAssertEqual(back.b, color.b, accuracy: 0.01)
+        }
+    }
+
+    func testInkReadsOnEveryPaper() {
+        func rgb(_ color: Color) -> Spectrum.RGB {
+            var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return .init(r: r, g: g, b: b)
+        }
+        for paper in JournalPaper.allCases {
+            XCTAssertGreaterThanOrEqual(Spectrum.contrast(rgb(paper.background), rgb(paper.ink)), 7, paper.rawValue)
+            XCTAssertGreaterThanOrEqual(Spectrum.contrast(rgb(paper.background), rgb(paper.secondaryInk)), 4.5, paper.rawValue)
+        }
     }
 }

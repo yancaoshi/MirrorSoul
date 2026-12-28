@@ -31,11 +31,13 @@ struct LLMRecordClassifier: RecordClassifier {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd (EEEE), HH:mm"
         let values = [
-            "categories": RecordCategory.allCases.map { "- \($0.rawValue): \($0.classifierHint)" }.joined(separator: "\n"),
+            "categories": RecordCategory.allCases.map { "- \($0.promptKey): \($0.classifierHint)" }.joined(separator: "\n"),
             "spends": SpendCategory.allCases.map(\.rawValue).joined(separator: ", "),
             "now": formatter.string(from: now),
             "known": known.promptText,
-            "scope": category.map { "- The user wrote this in their \($0.rawValue) list: every record has the category \($0.rawValue), however short the note is.\n" } ?? ""
+            "shelves": known.shelvesText,
+            "todos": known.todos.promptText,
+            "scope": category.map { "- The user wrote this in their \($0.promptKey) list: every record has the category \($0.promptKey), however short the note is.\n" } ?? ""
         ]
         return values.reduce(template) { $0.replacingOccurrences(of: "{{\($1.key)}}", with: $1.value) }
     }
@@ -49,12 +51,12 @@ struct LLMRecordClassifier: RecordClassifier {
             config: config,
             temperature: 0
         )
-        return try Self.parse(reply, into: category, now: now)
+        return try Self.parse(reply, into: category, todos: known.todos, now: now)
     }
 
     /// Reads the model's answer, tolerating code fences and text around the JSON.
     /// One unreadable record rejects the whole reply, so the caller keeps the original text.
-    static func parse(_ reply: String, into fixed: RecordCategory? = nil, now: Date = Date()) throws -> [RecordDraft] {
+    static func parse(_ reply: String, into fixed: RecordCategory? = nil, todos: OpenTodos = OpenTodos(), now: Date = Date()) throws -> [RecordDraft] {
         guard let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end else {
             throw ClassifierError.noJSON
         }
@@ -64,17 +66,21 @@ struct LLMRecordClassifier: RecordClassifier {
         else { throw ClassifierError.noJSON }
         guard let records = object["records"] as? [Any] else { throw ClassifierError.noRecords }
         return try records.map { record in
+            if let dict = record as? [String: Any], let change = change(dict, todos: todos, now: now) {
+                return RecordDraft(category: .todo, body: change.candidates[0].body, change: change, changedID: change.candidates[0].id)
+            }
             guard let dict = record as? [String: Any], let text = trimmed(dict["text"])
             else { throw ClassifierError.unreadableRecord }
-            let category = fixed ?? RecordCategory.from(key: dict["category"] as? String)
+            let category = fixed ?? RecordCategory.from(promptKey: dict["category"] as? String)
             let data: String? = switch category {
             case .ledger: ledger(dict, text: text)
-            case .reminders: reminder(dict, now: now)
+            case .todo: reminder(dict, now: now)
             default: measures(dict)
             }
             // A reminder's time is when it rings, not when it was written.
             return RecordDraft(category: category, body: text, data: data,
-                               occurredAt: category == .reminders ? nil : day(dict["date"], now: now))
+                               occurredAt: category == .todo ? nil : day(dict["date"], now: now),
+                               tags: [.journal, .notes].contains(category) ? Tags.clean(dict["tags"] as? [String] ?? []) : [])
         }
     }
 
@@ -99,10 +105,29 @@ struct LLMRecordClassifier: RecordClassifier {
         return measures.isEmpty ? nil : RecordData(measures: measures).json
     }
 
+    /// Something about to-dos that exist. Without a known number it is no change.
+    private static func change(_ dict: [String: Any], todos: OpenTodos, now: Date) -> TodoChange? {
+        guard let kind = (dict["change"] as? String).flatMap(TodoChange.Kind.init(rawValue:)) else { return nil }
+        let numbers = dict["todo"] as? [Int] ?? (dict["todo"] as? Int).map { [$0] } ?? []
+        let candidates = numbers.compactMap(todos.at)
+        guard !candidates.isEmpty else { return nil }
+        var change = TodoChange(kind: kind, candidates: candidates)
+        guard kind == .edit else { return change }
+        let remind = dict["remind"] as? [String: Any]
+        change.repeats = (remind?["repeat"] as? String).flatMap(ReminderData.Repeat.init(rawValue:))
+        change.alarm = remind?["alarm"] as? Bool
+        change.text = trimmed(dict["text"])
+        let repeats = change.repeats ?? candidates[0].reminder.repeats
+        change.due = reminder(["remind": ["at": remind?["at"] ?? "", "repeat": repeats.rawValue]], now: now)
+            .flatMap(ReminderData.decode)?.due
+        return change
+    }
+
     /// A time that can't be read, or a one-off in the past, is left empty for the user to set: never guessed.
     private static func reminder(_ dict: [String: Any], now: Date) -> String? {
         let remind = dict["remind"] as? [String: Any]
-        var result = ReminderData(repeats: (remind?["repeat"] as? String).flatMap(ReminderData.Repeat.init(rawValue:)) ?? .none)
+        var result = ReminderData(repeats: (remind?["repeat"] as? String).flatMap(ReminderData.Repeat.init(rawValue:)) ?? .none,
+                                  alarm: remind?["alarm"] as? Bool ?? false)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"

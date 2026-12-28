@@ -36,7 +36,11 @@ struct BackupView: View {
                 }
                 Section("Included") {
                     LabeledContent { Text(summary.recordCount, format: .number) } label: { Text("Records") }
-                    LabeledContent { Text(summary.messageCount, format: .number) } label: { Text("Messages") }
+                    Toggle(isOn: Bindable(settings).backupIncludesChat) {
+                        Text("Chat")
+                        Text("\(summary.messageCount) messages, without photos")
+                    }
+                    .accessibilityIdentifier("backup.chat")
                     LabeledContent { Image(systemName: "checkmark").accessibilityLabel(Text("Included")) } label: { Text("Settings") }
                     LabeledContent { Text("Never") } label: { Text("API key") }
                 }

@@ -41,6 +41,16 @@
         }
       }
     },
+    "%lld messages, without photos": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条消息，不含照片"
+          }
+        }
+      }
+    },
     "%lld new · %lld updated · %lld already here": {
       "localizations": {
         "zh-Hans": {
@@ -145,6 +155,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成口令加密的备份文件，换手机时可以恢复。"
+          }
+        }
+      }
+    },
+    "Add a tag": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加标签"
+          }
+        }
+      }
+    },
+    "Add it": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "Add tag %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加标签%@"
+          }
+        }
+      }
+    },
+    "After a month": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个月后"
+          }
+        }
+      }
+    },
+    "After a week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一周后"
+          }
+        }
+      }
+    },
+    "Alarm": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闹钟"
+          }
+        }
+      }
+    },
+    "Alarms are off, so they come as notifications. Turn them on in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闹钟权限已关闭，现在改用通知。可在“设置”中打开。"
+          }
+        }
+      }
+    },
+    "Anytime": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随时"
           }
         }
       }
@@ -507,6 +597,16 @@
         }
       }
     },
+    "Change": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改"
+          }
+        }
+      }
+    },
     "Change PIN": {
       "localizations": {
         "zh-Hans": {
@@ -543,6 +643,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "设 6 位数字"
+          }
+        }
+      }
+    },
+    "Choose another one": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换一条"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        }
+      }
+    },
+    "Clear by itself": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动清除"
+          }
+        }
+      }
+    },
+    "Clear chat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除聊天记录"
+          }
+        }
+      }
+    },
+    "Clear chat…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除聊天记录…"
+          }
+        }
+      }
+    },
+    "Clear now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即清除"
+          }
+        }
+      }
+    },
+    "Clear these messages?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除这些聊天记录？"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "Color %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色 %lld"
           }
         }
       }
@@ -805,6 +995,16 @@
         }
       }
     },
+    "Done (%lld)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成（%lld）"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "zh-Hans": {
@@ -815,12 +1015,32 @@
         }
       }
     },
-    "Eight categories, each with its own records and input bar.": {
+    "Edit category": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "八个类别，各有自己的记录和输入框。"
+            "value": "编辑类别"
+          }
+        }
+      }
+    },
+    "Everything": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "Five categories and your own, each with its own records and input bar.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五个类别，加上你自己的，各有自己的记录和输入框。"
           }
         }
       }
@@ -1185,12 +1405,32 @@
         }
       }
     },
+    "How was your day?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天过得怎么样？"
+          }
+        }
+      }
+    },
     "I'm here. Say anything.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "我在。说什么都可以。"
+          }
+        }
+      }
+    },
+    "I'm listening.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我在听。"
           }
         }
       }
@@ -1275,6 +1515,16 @@
         }
       }
     },
+    "Its records and their tags stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里面的记录和标签都会保留。"
+          }
+        }
+      }
+    },
     "Jot": {
       "localizations": {
         "zh-Hans": {
@@ -1325,6 +1575,16 @@
         }
       }
     },
+    "Just say it": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说出来就行"
+          }
+        }
+      }
+    },
     "Keeps out anyone holding your unlocked phone. If you forget the PIN, the only way back is to delete everything here.": {
       "localizations": {
         "zh-Hans": {
@@ -1345,12 +1605,12 @@
         }
       }
     },
-    "Kept in Journal. Connect a model and it will sort what you say into Ledger, Mood and more.": {
+    "Kept in Journal. Connect a model and it will sort what you say into Ledger, To-do and more.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先存进了日记。连接模型后，你说的话会自动分到账本、心情等类别。"
+            "value": "先存进了日记。连接模型后，你说的话会自动分到账本、待办等类别。"
           }
         }
       }
@@ -1445,6 +1705,26 @@
         }
       }
     },
+    "Let go to cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松开取消"
+          }
+        }
+      }
+    },
+    "Let go to send · slide up to cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松开发送 · 上滑取消"
+          }
+        }
+      }
+    },
     "Library": {
       "localizations": {
         "zh-Hans": {
@@ -1491,6 +1771,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "列表与搜索"
+          }
+        }
+      }
+    },
+    "Listening isn't possible right now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在没法听你说话。"
           }
         }
       }
@@ -1545,12 +1835,32 @@
         }
       }
     },
+    "Make it a category": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为类别"
+          }
+        }
+      }
+    },
     "Manage": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "数据管理"
+          }
+        }
+      }
+    },
+    "Mark as done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标为完成"
           }
         }
       }
@@ -1601,6 +1911,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息"
+          }
+        }
+      }
+    },
+    "Messages and their photos go. What you saved to Journal, To-do and the rest stays.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天内容和照片会删除，已经存到日记、待办等类别里的不受影响。"
           }
         }
       }
@@ -1695,6 +2015,16 @@
         }
       }
     },
+    "More": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
     "More direct": {
       "localizations": {
         "zh-Hans": {
@@ -1725,6 +2055,16 @@
         }
       }
     },
+    "Name, like Music or Travel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称，例如音乐、旅行"
+          }
+        }
+      }
+    },
     "Never": {
       "localizations": {
         "zh-Hans": {
@@ -1741,6 +2081,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没备份过"
+          }
+        }
+      }
+    },
+    "New category": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新类别"
           }
         }
       }
@@ -1771,6 +2121,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有网络。消息已保存，联网后点重试。"
+          }
+        }
+      }
+    },
+    "No thanks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用了"
           }
         }
       }
@@ -1885,6 +2245,16 @@
         }
       }
     },
+    "Notes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笔记"
+          }
+        }
+      }
+    },
     "Nothing matches these filters": {
       "localizations": {
         "zh-Hans": {
@@ -1935,12 +2305,32 @@
         }
       }
     },
+    "Nothing to do. Say “remind me…” or “I need to…”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有待办。可以说“提醒我……”或“我要……”。"
+          }
+        }
+      }
+    },
     "Nothing was deleted.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "没有删除任何内容。"
+          }
+        }
+      }
+    },
+    "Notification": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
           }
         }
       }
@@ -1991,6 +2381,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "一个月以前"
+          }
+        }
+      }
+    },
+    "Older than a week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一周以前的"
           }
         }
       }
@@ -2295,6 +2695,26 @@
         }
       }
     },
+    "Remove tag %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除标签%@"
+          }
+        }
+      }
+    },
+    "Remove this category?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除这个类别？"
+          }
+        }
+      }
+    },
     "Repeat": {
       "localizations": {
         "zh-Hans": {
@@ -2355,6 +2775,26 @@
         }
       }
     },
+    "Ring as": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒方式"
+          }
+        }
+      }
+    },
+    "Rings even in silent mode, until you stop it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音时也会响，直到你关掉它。"
+          }
+        }
+      }
+    },
     "Said too much": {
       "localizations": {
         "zh-Hans": {
@@ -2391,16 +2831,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "说什么都可以。"
-          }
-        }
-      }
-    },
-    "Say what's on your mind": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "想到什么，说什么"
           }
         }
       }
@@ -2501,6 +2931,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示密钥"
+          }
+        }
+      }
+    },
+    "Shows every record with one of these tags. What you add here is tagged “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带有其中任一标签的记录都会显示在这里。在这里添加的内容会自动带上“%@”标签。"
           }
         }
       }
@@ -2685,6 +3125,26 @@
         }
       }
     },
+    "Tags": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签"
+          }
+        }
+      }
+    },
+    "Tags: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签：%@"
+          }
+        }
+      }
+    },
     "Talk": {
       "localizations": {
         "zh-Hans": {
@@ -2735,12 +3195,12 @@
         }
       }
     },
-    "Tap the middle button, say what happened, then tap stop.": {
+    "Tap the voice button, say what happened, then send it.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点底部中间的按钮，说出发生的事，再点停止。"
+            "value": "点语音按钮，说出发生的事，再点发送。"
           }
         }
       }
@@ -2821,6 +3281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "唯一的办法是删除本机的全部内容。如果有备份，之后可以恢复。"
+          }
+        }
+      }
+    },
+    "The photo goes to %@ without its location, to get a reply, and again with your next few messages. A small copy stays in this chat until you clear it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片会去掉位置信息后发送给 %@，用来生成回复；接下来的几条消息也会带上它。一张小图会留在这段对话里，直到你清除。"
           }
         }
       }
@@ -2945,6 +3415,16 @@
         }
       }
     },
+    "This replaces all records and settings on this device. Your chat stays.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会替换本机的所有记录和设置，聊天记录保留。"
+          }
+        }
+      }
+    },
     "This replaces all records, messages and settings on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -2991,6 +3471,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "到"
+          }
+        }
+      }
+    },
+    "To-do": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待办"
+          }
+        }
+      }
+    },
+    "To-do updated": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待办已更新"
           }
         }
       }
@@ -3091,6 +3591,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "打字说出心里话，镜子会回应你。"
+          }
+        }
+      }
+    },
+    "Type, or hold to talk": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击打字，按住说话"
           }
         }
       }
@@ -3325,6 +3835,26 @@
         }
       }
     },
+    "You have something to do.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你有一件待办。"
+          }
+        }
+      }
+    },
+    "You write about “%@” often. Give it its own place here?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你经常记录“%@”。要在这里给它单独一个类别吗？"
+          }
+        }
+      }
+    },
     "Your data": {
       "localizations": {
         "zh-Hans": {
@@ -3371,6 +3901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "镜子会按你的选择调整说话方式。这些只留在这台手机上。"
+          }
+        }
+      }
+    },
+    "Your own place": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的分类"
           }
         }
       }
@@ -3621,16 +4161,6 @@
         }
       }
     },
-    "Reminders": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "提醒"
-          }
-        }
-      }
-    },
     "Once": {
       "localizations": {
         "zh-Hans": {
@@ -3681,42 +4211,12 @@
         }
       }
     },
-    "No time set": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未设时间"
-          }
-        }
-      }
-    },
-    "You have a reminder.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你有一条提醒。"
-          }
-        }
-      }
-    },
     "Upcoming": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "即将到来"
-          }
-        }
-      }
-    },
-    "Waiting": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待处理"
           }
         }
       }
@@ -3741,16 +4241,6 @@
         }
       }
     },
-    "Nothing to remind you of. Say “remind me…”.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂无提醒。说一句“提醒我……”。"
-          }
-        }
-      }
-    },
     "Remind me": {
       "localizations": {
         "zh-Hans": {
@@ -3767,16 +4257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间"
-          }
-        }
-      }
-    },
-    "Tap to set a time": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点这里设置时间"
           }
         }
       }
@@ -3847,6 +4327,428 @@
           "stringUnit": {
             "state": "translated",
             "value": "拆分 %@"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "Your PIN stayed on your old phone. Open with this phone's passcode, then set a new PIN in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码没有跟到这台手机上。请用手机的锁屏密码打开，再到设置里重新设一个。"
+          }
+        }
+      }
+    },
+    "Saved to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存到%@"
+          }
+        }
+      }
+    },
+    "Here it is. Have a look before you save it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放在这儿了，保存前看一眼。"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "What can be read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持的格式"
+          }
+        }
+      }
+    },
+    "Markdown or plain text": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown 或纯文本"
+          }
+        }
+      }
+    },
+    "Tables (CSV), also spending": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格（CSV），也可以是账目"
+          }
+        }
+      }
+    },
+    "Day One (JSON)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day One（JSON）"
+          }
+        }
+      }
+    },
+    "One file, several, or a .zip. Each entry keeps its own date. Photos are not imported. Everything is read on this phone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以选一个或多个文件，或一个 .zip。每条都保留原来的日期。照片不会导入。全部在本机读取。"
+          }
+        }
+      }
+    },
+    "Save to": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存到"
+          }
+        }
+      }
+    },
+    "First few": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前几条"
+          }
+        }
+      }
+    },
+    "%lld records have no date of their own and get the date of their file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 条没有自己的日期，用文件的日期代替。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld record has no date of its own and gets the date of its file."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld records have no date of their own and get the date of their file."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files couldn't be read and are left out.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件无法读取，已跳过。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file couldn't be read and is left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files couldn't be read and are left out."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld records imported": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %lld 条"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld record imported"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld records imported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld were already here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 条原本就有。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld was already here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld were already here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Undo import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销导入"
+          }
+        }
+      }
+    },
+    "Import more": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续导入"
+          }
+        }
+      }
+    },
+    "Choose files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件"
+          }
+        }
+      }
+    },
+    "This table needs a column named “date”, and one named “text”, “description” or “amount”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格需要一列叫“date”，还要有一列叫“text”“description”或“amount”。"
+          }
+        }
+      }
+    },
+    "Nothing to import was found in this file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件里没有可导入的内容。"
+          }
+        }
+      }
+    },
+    "This file is too large.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太大。"
+          }
+        }
+      }
+    },
+    "This kind of file can't be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这种文件。"
+          }
+        }
+      }
+    },
+    "Nothing was imported. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有导入任何内容，请重试。"
+          }
+        }
+      }
+    },
+    "Take photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍照"
+          }
+        }
+      }
+    },
+    "Choose photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择照片"
+          }
+        }
+      }
+    },
+    "Photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        }
+      }
+    },
+    "Send photos to %@?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把照片发给 %@？"
+          }
+        }
+      }
+    },
+    "This photo can't be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这张照片。"
+          }
+        }
+      }
+    },
+    "This model may not be able to see photos. Choose another one in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模型可能看不了照片，请到设置里换一个。"
+          }
+        }
+      }
+    },
+    "After 15 minutes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分钟后"
+          }
+        }
+      }
+    },
+    "After 1 hour": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 小时后"
+          }
+        }
+      }
+    },
+    "“Lunch 35”, “wake me at 7”, “loved that film”. It goes where it belongs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“午饭 35”“七点叫我起床”“那部电影真好看”，说完会自动归到该去的地方。"
           }
         }
       }

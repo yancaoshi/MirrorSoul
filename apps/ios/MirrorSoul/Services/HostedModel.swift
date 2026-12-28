@@ -23,7 +23,7 @@ enum HostedModel {
 /// Talks to the default model; `config` is unused because the default model is chosen by the package.
 struct HostedChatClient: ChatCompletionsClient {
     func complete(_ messages: [LLMMessage], config: LLMConfig, temperature: Double) async throws -> String {
-        try await Hosted.complete(messages.map { HostedMessage(role: $0.role, content: $0.content) }, temperature: temperature)
+        try await Hosted.complete(messages.map { HostedMessage(role: $0.role, content: $0.content, image: $0.image) }, temperature: temperature)
     }
 }
 #endif

@@ -7,9 +7,29 @@ struct LLMConfig: Hashable, Sendable {
     var apiKey: String
 }
 
-struct LLMMessage: Codable, Hashable, Sendable {
+struct LLMMessage: Encodable, Hashable, Sendable {
     var role: String
     var content: String
+    /// JPEG, only on the message being sent right now.
+    var image: Data? = nil
+
+    private enum Key: String, CodingKey { case role, content }
+    private struct Part: Encodable {
+        struct Link: Encodable { var url: String }
+        var type: String
+        var text: String?
+        var image_url: Link?
+    }
+
+    /// Plain text as a string, with a photo as parts (the OpenAI-compatible form).
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Key.self)
+        try container.encode(role, forKey: .role)
+        guard let image else { return try container.encode(content, forKey: .content) }
+        var parts = content.isEmpty ? [] : [Part(type: "text", text: content)]
+        parts.append(Part(type: "image_url", image_url: .init(url: "data:image/jpeg;base64," + image.base64EncodedString())))
+        try container.encode(parts, forKey: .content)
+    }
 }
 
 /// Errors mapped to "what happened + how to fix" copy (UI_SPEC §9.1).

@@ -43,6 +43,7 @@ struct MirrorSoulApp: App {
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -52,7 +53,11 @@ struct RootView: View {
                 FirstRunView()
             }
         }
-        // Any change to the records, or to the lock that hides their words.
-        .task(id: "\(model.revision) \(model.lock.isEnabled)") { await model.syncReminders() }
+        // Any change to the records or to the lock that hides their words, and each return to the app, which
+        // sets the next ones of those that can't repeat by themselves.
+        .task(id: "\(model.revision) \(model.lock.isEnabled) \(scenePhase == .active)") {
+            if scenePhase == .active { model.clearOldChat() }
+            await model.syncReminders()
+        }
     }
 }

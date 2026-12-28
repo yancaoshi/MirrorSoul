@@ -72,7 +72,7 @@ final class MeasureCatalogTests: XCTestCase {
     }
 
     func testAWordAloneNeedsNoReview() {
-        let word = RecordDraft(category: .mood, body: "Anxious", data: RecordData(measures: [Measure(name: "Mood", text: "anxious", kind: .label)]).json)
+        let word = RecordDraft(category: .health, body: "Anxious", data: RecordData(measures: [Measure(name: "Mood", text: "anxious", kind: .label)]).json)
         XCTAssertFalse(CaptureService.needsReview([word]))
     }
 

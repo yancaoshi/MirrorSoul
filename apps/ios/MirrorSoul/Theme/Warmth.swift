@@ -1,16 +1,23 @@
 import SwiftUI
 
-/// The warm, quiet layer on top of the spectrum tint (DesignSystem_Conventions §5).
-/// Surfaces are tinted paper, not system grey; corners are soft; nothing shouts.
+/// The surfaces everything sits on: tinted by the user's colour, never system grey (DesignSystem_Conventions §1.3).
 enum Warmth {
-    /// Page background: warm cream by day, warm charcoal by night.
-    static let background = Color(light: Color(hex: 0xFAF6EF), dark: Color(hex: 0x181512))
+    private static var palette: Palette { ThemeStore.shared.palette }
+
+    static var background: Color { palette.background.color }
     /// Cards sitting on the page.
-    static let card = Color(light: Color(hex: 0xFFFDF9), dark: Color(hex: 0x24201C))
-    /// A quieter fill for chips and the mirror's own bubbles.
-    static let soft = Color(light: Color(hex: 0xF1EADF), dark: Color(hex: 0x2E2924))
+    static var card: Color { palette.card.color }
+    /// A quieter fill for chips.
+    static var soft: Color { palette.soft.color }
     /// Hairline around cards.
-    static let line = Color(light: Color(hex: 0xE9E0D2), dark: Color(hex: 0x3A342D))
+    static var line: Color { palette.line.color }
+    /// A pale fill of the user's colour.
+    static var mainSoft: Color { palette.mainSoft.color }
+    /// The second voice, 60° away: the mirror's bubble, hints.
+    static var companion: Color { palette.companion.color }
+    static var companionSoft: Color { palette.companionSoft.color }
+    /// The opposite colour, for small touches.
+    static var spark: Color { palette.spark.color }
 
     static let radius: CGFloat = 20
     static let smallRadius: CGFloat = 14
@@ -23,45 +30,51 @@ extension Color {
 }
 
 extension RecordCategory {
-    /// A soft, muted colour per category so lists read at a glance without a rainbow of chrome.
-    var tint: Color {
+    /// Each category keeps its own colour; all share one lightness and strength, so they look like a set.
+    var tint: Color { ThemeStore.shared.palette.ink(hue).color }
+
+    private var hue: Double {
         switch self {
-        case .journal: return Color(light: Color(hex: 0xB86A4B), dark: Color(hex: 0xE0A084))
-        case .ledger: return Color(light: Color(hex: 0x9A7A2C), dark: Color(hex: 0xDDBE6A))
-        case .mood: return Color(light: Color(hex: 0xB85F7E), dark: Color(hex: 0xE59BB6))
-        case .books: return Color(light: Color(hex: 0x4F7399), dark: Color(hex: 0x8FB4D8))
-        case .sleep: return Color(light: Color(hex: 0x6366A8), dark: Color(hex: 0xA3A7E6))
-        case .health: return Color(light: Color(hex: 0xB5524D), dark: Color(hex: 0xE69A94))
-        case .people: return Color(light: Color(hex: 0x6B8247), dark: Color(hex: 0xA9C27F))
-        case .ideas: return Color(light: Color(hex: 0xB07A1E), dark: Color(hex: 0xE8BB62))
-        case .reminders: return Color(light: Color(hex: 0x2F7F78), dark: Color(hex: 0x7FC4BC))
+        case .journal: return Palette.journal
+        case .ledger: return Palette.ledger
+        case .health: return Palette.health
+        case .todo: return Palette.todo
+        case .notes: return Palette.notes
         }
     }
 }
 
-/// A card surface: warm fill, hairline border, soft corners.
+/// A card surface: warm fill, hairline border, soft corners. With a tint, washed with that colour.
 struct WarmCard: ViewModifier {
     var padding: CGFloat = 16
+    var tint: Color? = nil
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Warmth.card, in: RoundedRectangle(cornerRadius: Warmth.radius, style: .continuous))
+            .background {
+                ZStack {
+                    Warmth.card
+                    if let tint { LinearGradient(colors: [tint.opacity(0.17), tint.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Warmth.radius, style: .continuous))
+            }
             .overlay(
                 RoundedRectangle(cornerRadius: Warmth.radius, style: .continuous)
-                    .strokeBorder(Warmth.line, lineWidth: 0.5)
+                    .strokeBorder(tint?.opacity(0.22) ?? Warmth.line, lineWidth: 0.5)
             )
     }
 }
 
 extension View {
-    func warmCard(padding: CGFloat = 16) -> some View { modifier(WarmCard(padding: padding)) }
+    func warmCard(padding: CGFloat = 16, tint: Color? = nil) -> some View { modifier(WarmCard(padding: padding, tint: tint)) }
 
     /// Warm page background that extends under bars.
-    func warmPage() -> some View {
+    /// The main tabs get the colour wash behind their title.
+    func warmPage(washed: Bool = false) -> some View {
         scrollContentBackground(.hidden)
-            .background(Warmth.background.ignoresSafeArea())
+            .background { if washed { PageBackground() } else { Warmth.background.ignoresSafeArea() } }
     }
 }
 

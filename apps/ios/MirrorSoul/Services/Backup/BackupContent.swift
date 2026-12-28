@@ -10,6 +10,7 @@ struct BackupContent: Equatable, Sendable {
     var kind: Kind
     var createdAt: Date
     var conversations: [Conversation] = []
+    /// Empty, like `conversations`, when the user left the chat out.
     var messages: [Message] = []
     var entries: [Entry] = []
     /// How replies felt (Talk feedback). Only in full backups; packs never carry it.
@@ -34,6 +35,8 @@ struct BackupContent: Equatable, Sendable {
         var face: String?
         var status: String
         var createdAt: Int64
+        /// Only that there was one; the photo is never in a file.
+        var hadPhoto: Bool?
     }
 
     struct DocumentRow: Codable, Equatable, Sendable {
@@ -66,6 +69,7 @@ struct BackupContent: Equatable, Sendable {
         var captureId: String?
         var createdAt: Int64
         var updatedAt: Int64
+        var tags: [String]?
     }
 
     struct Settings: Codable, Equatable, Sendable {

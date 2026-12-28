@@ -9,7 +9,7 @@ final class AppSettings {
 
     var onboardingDone: Bool { didSet { defaults.set(onboardingDone, forKey: AppConfig.Keys.onboardingDone) } }
     /// Theme colour as a position on the rainbow, 0 (red) … 1 (violet).
-    var hue: Double { didSet { defaults.set(hue, forKey: AppConfig.Keys.hue) } }
+    var hue: Double { didSet { defaults.set(hue, forKey: AppConfig.Keys.hue); ThemeStore.shared.use(hue) } }
     var brightness: Brightness { didSet { defaults.set(brightness.rawValue, forKey: AppConfig.Keys.brightness) } }
     var face: MirrorFace { didSet { defaults.set(face.rawValue, forKey: AppConfig.Keys.face) } }
     var providerID: String { didSet { defaults.set(providerID, forKey: AppConfig.Keys.providerID) } }
@@ -22,6 +22,10 @@ final class AppSettings {
 
     /// Journal paper (PRD D11).
     var paper: JournalPaper { didSet { defaults.set(paper.rawValue, forKey: AppConfig.Keys.paper) } }
+    /// Off unless the user chooses otherwise: nothing disappears by itself unasked.
+    var chatKeeping: ChatKeeping { didSet { defaults.set(chatKeeping.rawValue, forKey: AppConfig.Keys.chatKeeping) } }
+    /// Whether a full backup holds the conversation.
+    var backupIncludesChat: Bool { didSet { defaults.set(backupIncludesChat, forKey: AppConfig.Keys.backupChat) } }
     /// When Talk last asked how a conversation felt (asked at most every few days).
     var lastCheckInAt: Date? { didSet { defaults.set(lastCheckInAt, forKey: AppConfig.Keys.lastCheckInAt) } }
     /// When the user last saved a full backup somewhere. Nil = never.
@@ -41,7 +45,10 @@ final class AppSettings {
         aiConsent = Set(defaults.stringArray(forKey: AppConfig.Keys.aiConsent) ?? [])
         lastBackupAt = defaults.object(forKey: AppConfig.Keys.lastBackupAt) as? Date
         lastCheckInAt = defaults.object(forKey: AppConfig.Keys.lastCheckInAt) as? Date
+        backupIncludesChat = defaults.object(forKey: AppConfig.Keys.backupChat) as? Bool ?? true
+        chatKeeping = ChatKeeping(rawValue: defaults.integer(forKey: AppConfig.Keys.chatKeeping)) ?? .always
         paper = JournalPaper(rawValue: defaults.string(forKey: AppConfig.Keys.paper) ?? "") ?? .auto
+        ThemeStore.shared.use(hue)
     }
 
     /// Clears every preference (PRD D9).
@@ -50,7 +57,7 @@ final class AppSettings {
                     AppConfig.Keys.providerID, AppConfig.Keys.baseURL,
                     AppConfig.Keys.model, "ms.seenFaces", AppConfig.Keys.aiConsent,
                     AppConfig.Keys.journalCalendar, AppConfig.Keys.lastBackupAt, AppConfig.Keys.lastCheckInAt, AppConfig.Keys.paper, "ms.calendar.period",
-                    AppConfig.Keys.statsPeriod]
+                    AppConfig.Keys.statsPeriod, AppConfig.Keys.jotHinted, AppConfig.Keys.chatKeeping, AppConfig.Keys.backupChat]
         defer { keys.forEach { defaults.removeObject(forKey: $0) } }
         let provider = catalog.defaultProvider
         onboardingDone = false
@@ -64,6 +71,8 @@ final class AppSettings {
         aiConsent = []
         lastBackupAt = nil
         lastCheckInAt = nil
+        chatKeeping = .always
+        backupIncludesChat = true
         paper = .auto
     }
 

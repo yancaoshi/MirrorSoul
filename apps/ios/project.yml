@@ -49,6 +49,7 @@ targets:
         PRODUCT_NAME: MirrorSoul
         PRODUCT_BUNDLE_IDENTIFIER: dev.lecode.mirrorsoul
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "MirrorSoul"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -57,6 +58,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.lifestyle"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "MirrorSoul uses Face ID to unlock the app, so only you can open it."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "MirrorSoul turns what you say into text on this device so it can be saved as records."
+        INFOPLIST_KEY_NSCameraUsageDescription: "MirrorSoul uses the camera when you take a photo to show your mirror. A small copy stays in that chat until you clear it."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "MirrorSoul listens only while you hold a recording open, to turn your voice into records."
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconDog

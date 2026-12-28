@@ -22,6 +22,8 @@ struct AppLockView: View {
                             Text("Immediately").tag(0)
                             Text("After 1 minute").tag(60)
                             Text("After 5 minutes").tag(300)
+                            Text("After 15 minutes").tag(900)
+                            Text("After 1 hour").tag(3600)
                         }
                         Button("Change PIN") { settingPIN = true }
                     }

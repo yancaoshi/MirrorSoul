@@ -12,6 +12,8 @@ struct MirrorDocument: Equatable, Sendable {
         case understandingPrevious = "understanding_previous"
         /// Which measure names mean the same thing (`MeasureCatalog`, JSON). Never sent as such.
         case measureCatalog = "measure_catalog"
+        /// The user's own shelves (`ShelfList`, JSON).
+        case shelves
     }
     enum Origin: String, Sendable { case user, model }
 

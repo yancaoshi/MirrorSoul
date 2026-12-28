@@ -37,6 +37,43 @@ final class AppLockTests: XCTestCase {
         XCTAssertFalse(relaunched.isLocked)
     }
 
+    func testWithinTheChosenHourARestartedAppStaysOpen() async throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        func leave(after timeout: Int) async throws {
+            let lock = AppLock(defaults: defaults, keychain: keychain, now: start, uptime: 5_000)
+            try await lock.enable(pin: "204816")
+            _ = await lock.unlock(pin: "204816", now: start)
+            lock.timeout = timeout
+            lock.didEnterBackground(now: start, uptime: 5_000)
+        }
+        func isLocked(after seconds: TimeInterval, uptime: TimeInterval? = nil) -> Bool {
+            AppLock(defaults: defaults, keychain: keychain, now: start + seconds, uptime: uptime ?? 5_000 + seconds).isLocked
+        }
+        try await leave(after: 3600)
+        XCTAssertFalse(isLocked(after: 1800))
+        XCTAssertTrue(isLocked(after: 1800), "good for one start only")
+        try await leave(after: 3600)
+        XCTAssertTrue(isLocked(after: 3601))
+        try await leave(after: 3600)
+        XCTAssertTrue(isLocked(after: 1800, uptime: 90_000), "the clock was set back")
+        try await leave(after: 3600)
+        XCTAssertTrue(isLocked(after: 1800, uptime: 60), "the phone was restarted")
+        try await leave(after: 0)
+        XCTAssertTrue(isLocked(after: 1))
+    }
+
+    func testAPhoneRestoredWithoutThePINAsksForItsPasscodeInstead() async throws {
+        let old = make()
+        try await old.enable(pin: "204816")
+        XCTAssertFalse(make().needsPhonePasscode)
+        try keychain.set(nil, account: "pinHash") // what a restored iCloud backup looks like
+        let restored = make()
+        XCTAssertTrue(restored.isLocked, "never opens by itself")
+        XCTAssertTrue(restored.needsPhonePasscode)
+        let opened = await restored.unlock(pin: "204816")
+        XCTAssertFalse(opened)
+    }
+
     func testFiveWrongPINsMakeEvenTheRightOneWait() async throws {
         try await make().enable(pin: "204816")
         let now = Date(timeIntervalSince1970: 1_000)

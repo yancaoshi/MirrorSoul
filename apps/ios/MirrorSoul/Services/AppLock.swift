@@ -11,8 +11,8 @@ final class AppLock {
     static let pinLength = 6
     static let freeAttempts = 5
     static let retryDelay: TimeInterval = 30
-    /// Seconds in the background before it locks.
-    static let timeouts = [0, 60, 300]
+    /// Seconds away before it asks again. Within that time not even a restarted app asks.
+    static let timeouts = [0, 60, 300, 900, 3600]
 
     private(set) var isEnabled: Bool
     private(set) var isLocked: Bool
@@ -22,7 +22,19 @@ final class AppLock {
 
     private let defaults: UserDefaults
     private let keychain: KeychainStore
-    private var backgroundedAt: Date?
+    /// When the user left while it was open, on two clocks: the phone's date can be set back, the time since
+    /// the phone started can't. Kept across launches, since iOS closes apps in the background.
+    private struct Leave: Codable {
+        var date: Date
+        var uptime: TimeInterval
+    }
+    private var left: Leave? {
+        didSet { defaults.set(left.flatMap { try? JSONEncoder().encode($0) }, forKey: Key.left) }
+    }
+
+    /// Seconds since the phone started, sleep included.
+    nonisolated static var uptime: TimeInterval { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
+
     private var failures: Int { didSet { defaults.set(failures, forKey: Key.failures) } }
 
     private enum Key {
@@ -30,10 +42,12 @@ final class AppLock {
         static let timeout = "ms.lock.timeout"
         static let failures = "ms.lock.failures"
         static let retryAt = "ms.lock.retryAt"
+        static let left = "ms.lock.left"
         static let account = "pinHash"
     }
 
-    init(defaults: UserDefaults = .standard, keychain: KeychainStore = KeychainStore(service: "dev.lecode.mirrorsoul.lock")) {
+    init(defaults: UserDefaults = .standard, keychain: KeychainStore = KeychainStore(service: "dev.lecode.mirrorsoul.lock"),
+         now: Date = Date(), uptime: TimeInterval = AppLock.uptime) {
         self.defaults = defaults
         self.keychain = keychain
         let enabled = defaults.bool(forKey: Key.enabled)
@@ -42,6 +56,16 @@ final class AppLock {
         timeout = defaults.integer(forKey: Key.timeout)
         failures = defaults.integer(forKey: Key.failures)
         retryAt = defaults.object(forKey: Key.retryAt) as? Date
+        if enabled, let left = defaults.data(forKey: Key.left).flatMap({ try? JSONDecoder().decode(Leave.self, from: $0) }) {
+            isLocked = !Self.isRecent(left, timeout: timeout, now: now, uptime: uptime)
+        }
+        // Used once: an app that ends without going to the background starts locked.
+        defaults.removeObject(forKey: Key.left)
+    }
+
+    private static func isRecent(_ left: Leave, timeout: Int, now: Date, uptime: TimeInterval) -> Bool {
+        let range = 0..<TimeInterval(timeout)
+        return range.contains(now.timeIntervalSince(left.date)) && range.contains(uptime - left.uptime)
     }
 
     func enable(pin: String) async throws {
@@ -61,6 +85,7 @@ final class AppLock {
         defaults.removeObject(forKey: Key.enabled)
         isEnabled = false
         isLocked = false
+        left = nil
         clearFailures()
     }
 
@@ -83,6 +108,17 @@ final class AppLock {
         return matches
     }
 
+    /// A phone restored from an iCloud backup has the lock switched on but no PIN: that never leaves the old phone.
+    /// No PIN can open it then, so the phone's own passcode does, once, and the lock is off until a new PIN is set.
+    var needsPhonePasscode: Bool { isLocked && keychain.isMissing(account: Key.account) }
+
+    func unlockWithPhonePasscode() async {
+        guard needsPhonePasscode else { return }
+        let passed = (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
+                                                            localizedReason: String(localized: "Open MirrorSoul"))) ?? false
+        if passed, needsPhonePasscode { disable() }
+    }
+
     var biometry: LABiometryType {
         let context = LAContext()
         return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) ? context.biometryType : .none
@@ -100,18 +136,15 @@ final class AppLock {
         }
     }
 
-    func didEnterBackground(now: Date = Date()) {
+    func didEnterBackground(now: Date = Date(), uptime: TimeInterval = AppLock.uptime) {
         guard isEnabled, !isLocked else { return }
-        backgroundedAt = now
-        if timeout == 0 { isLocked = true }
+        if timeout == 0 { isLocked = true } else { left = Leave(date: now, uptime: uptime) }
     }
 
-    func willEnterForeground(now: Date = Date()) {
-        defer { backgroundedAt = nil }
-        guard isEnabled, let backgroundedAt else { return }
-        // A clock set back counts as time passed.
-        let away = now.timeIntervalSince(backgroundedAt)
-        if away < 0 || away >= TimeInterval(timeout) { isLocked = true }
+    func willEnterForeground(now: Date = Date(), uptime: TimeInterval = AppLock.uptime) {
+        guard let left else { return }
+        self.left = nil
+        if isEnabled, !Self.isRecent(left, timeout: timeout, now: now, uptime: uptime) { isLocked = true }
     }
 
     private func clearFailures() {

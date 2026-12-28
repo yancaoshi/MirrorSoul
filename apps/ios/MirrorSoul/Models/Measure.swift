@@ -55,7 +55,7 @@ extension RecordEntry {
 
     /// What was read from the words, in one line: "35 · Food · Visa" or "Weight 68.5 kg".
     var facts: String {
-        if category == .reminders { return reminder.summary }
+        if category == .todo { return reminder.due == nil ? "" : reminder.summary }
         if category == .ledger {
             let data = ledger
             guard data.amount != nil else { return "" }
@@ -71,13 +71,21 @@ extension RecordEntry {
 struct KnownNames: Equatable, Sendable {
     var accounts: [String] = []
     var measures: [String] = []
+    var tags: [String] = []
+    /// Tags the user gave a shelf of their own.
+    var shelved: [String] = []
+    /// To-dos the user may want to change by saying so.
+    var todos = OpenTodos()
 
     /// Most used first, a short list: it goes into every request.
-    init(entries: [RecordEntry] = [], catalog: MeasureCatalog = MeasureCatalog(), limit: Int = 30) {
+    init(entries: [RecordEntry] = [], catalog: MeasureCatalog = MeasureCatalog(), shelves: [Shelf] = [], limit: Int = 30) {
         func ranked(_ names: [String]) -> [String] {
             let counts = names.reduce(into: [:]) { $0[$1, default: 0] += 1 }
             return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(limit).map(\.key)
         }
+        todos = OpenTodos(entries)
+        shelved = Array(Set(shelves.flatMap(\.tags))).sorted()
+        tags = shelved + Tags.counted(entries).prefix(limit).map(\.tag).filter { !Tags.contains(shelved, $0) }
         accounts = ranked(entries.filter { $0.category == .ledger && $0.data != nil }.compactMap(\.ledger.account))
         measures = ranked(entries.flatMap(\.measures).map { measure in
             let name = catalog.resolve(measure.name)
@@ -85,9 +93,14 @@ struct KnownNames: Equatable, Sendable {
         })
     }
 
+    var shelvesText: String {
+        shelved.isEmpty ? "" : "- The user keeps these tags on shelves of their own; use one whenever a record belongs there: \(shelved.joined(separator: ", ")).\n"
+    }
+
     var promptText: String {
         var lines: [String] = []
         if !accounts.isEmpty { lines.append("- accounts: " + accounts.joined(separator: ", ")) }
+        if !tags.isEmpty { lines.append("- tags: " + tags.joined(separator: ", ")) }
         if !measures.isEmpty { lines.append("- measures: " + measures.joined(separator: ", ")) }
         guard !lines.isEmpty else { return "" }
         return "\nNames already in use. Reuse one exactly when it means the same thing:\n" + lines.joined(separator: "\n") + "\n"

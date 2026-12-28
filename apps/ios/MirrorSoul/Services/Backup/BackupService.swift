@@ -95,7 +95,8 @@ enum ReadableExport {
         }
         let talk = content.messages.filter { $0.role != ChatRole.event.rawValue }.map { message in
             let who = message.role == ChatRole.user.rawValue ? String(localized: "Me") : String(localized: "Mirror")
-            let quoted = message.content.split(separator: "\n", omittingEmptySubsequences: false).map { "> \($0)" }.joined(separator: "\n")
+            let words = (message.hadPhoto == true ? "[\(String(localized: "Photo"))] " : "") + message.content
+            let quoted = words.split(separator: "\n", omittingEmptySubsequences: false).map { "> \($0)" }.joined(separator: "\n")
             return Line(time: message.createdAt, text: "> **\(Date(unixMillis: message.createdAt).formatted(timeStyle)) · \(who)**\n>\n\(quoted)")
         }
         let days = Dictionary(grouping: records + talk) { calendar.startOfDay(for: Date(unixMillis: $0.time)) }

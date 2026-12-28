@@ -13,6 +13,7 @@ final class AppModel {
     let persona: String
     let lock: AppLock
     let safetySnapshot: SafetySnapshot
+    let chatPhotos: ChatPhotos
 
     /// Bumped after every write so screens reload (`.task(id: model.revision)`).
     private(set) var revision = 0
@@ -25,7 +26,8 @@ final class AppModel {
          client: ChatCompletionsClient = URLSessionChatCompletionsClient(),
          catalog: LLMCatalog = .loadBundled(),
          lock: AppLock? = nil,
-         safetySnapshot: SafetySnapshot = SafetySnapshot()) {
+         safetySnapshot: SafetySnapshot = SafetySnapshot(),
+         chatPhotos: ChatPhotos = .standard) {
         self.catalog = catalog
         self.settings = AppSettings(defaults: defaults, catalog: catalog)
         self.database = database
@@ -34,20 +36,59 @@ final class AppModel {
         self.persona = PromptBuilder.bundledPersona()
         self.lock = lock ?? AppLock(defaults: defaults)
         self.safetySnapshot = safetySnapshot
+        self.chatPhotos = chatPhotos
         safetySnapshot.deleteIfExpired()
         BackupService.clearTemporaryFiles()
         self.hasAPIKey = !(keychain.get() ?? "").isEmpty
     }
 
-    func didChangeData() { revision += 1 }
+    func didChangeData() {
+        revision += 1
+        pruneChatPhotos()
+    }
+
+    // MARK: Clearing the conversation (PRD B5)
+
+    /// Photos live exactly as long as their message, whichever way it was deleted.
+    func pruneChatPhotos() {
+        guard let messages = try? database.messages() else { return }
+        chatPhotos.prune(keeping: Set(messages.filter(\.hadPhoto).map(\.id)))
+    }
+
+    /// Records, words and the photos of the conversation.
+    func storageSummary() -> StorageSummary {
+        var summary = (try? database.storageSummary()) ?? StorageSummary()
+        summary.totalBytes += chatPhotos.totalBytes
+        return summary
+    }
+
+    func clearChat(before limit: Date?) {
+        guard let count = try? database.clearMessages(before: limit), count > 0 else { return }
+        didChangeData()
+        try? database.compact()
+    }
+
+    /// What the user chose to have cleared by itself. Runs when the app comes to the front.
+    func clearOldChat(now: Date = Date()) {
+        if let limit = settings.chatKeeping.limit(now: now) { clearChat(before: limit) }
+    }
 
     /// Off for UI tests and previews: throwaway data must not ring on the device.
     var schedulesNotifications = true
 
-    /// Rebuilds the pending notifications from the reminders on file.
+    @ObservationIgnored private var syncing: Task<Void, Never>?
+
+    /// Rebuilds the pending notifications and alarms from the to-dos on file.
     func syncReminders() async {
         guard schedulesNotifications else { return }
-        await ReminderScheduler.sync((try? database.entries(in: .reminders)) ?? [], hidesText: lock.isEnabled)
+        // One at a time: two running together could set the same alarm twice.
+        let previous = syncing
+        let task = Task {
+            await previous?.value
+            await ReminderScheduler.sync((try? database.entries(in: .todo)) ?? [], hidesText: lock.isEnabled)
+        }
+        syncing = task
+        await task.value
     }
 
     // MARK: BYOK
@@ -93,6 +134,12 @@ final class AppModel {
     /// True once the user agreed to send their words to the current provider.
     var hasAIConsent: Bool { settings.aiConsent.contains(consentKey) }
 
+    /// Photos are asked about on their own, once per provider: they show more than words, and go along with the
+    /// next few messages too.
+    var hasPhotoConsent: Bool { hasAIConsent && settings.aiConsent.contains(consentKey + "+photos-followups") }
+
+    func grantPhotoConsent() { settings.aiConsent.formUnion([consentKey, consentKey + "+photos-followups"]) }
+
     func grantAIConsent() { settings.aiConsent.insert(consentKey) }
 
     /// Consent belongs to whoever receives the words: the user's provider, or the default model.
@@ -103,9 +150,73 @@ final class AppModel {
 
     var captureService: CaptureService {
         let config = consentedLLMConfig
-        let known = config == nil ? KnownNames() : KnownNames(entries: (try? database.entries()) ?? [], catalog: measureCatalog)
+        let known = config == nil ? KnownNames() : KnownNames(entries: (try? database.entries()) ?? [], catalog: measureCatalog, shelves: shelves.shelves)
         let classifier = LLMRecordClassifier(client: chatClient, config: { config }, known: known)
         return CaptureService(database: database, classifier: classifier)
+    }
+
+    // MARK: Import from other apps (PRD E7)
+
+    struct ImportResult: Equatable {
+        var ids: [String] = []
+        var alreadyHere = 0
+        var added: Int { ids.count }
+    }
+
+    /// Importing the same file twice adds nothing: same moment and same words are the same record.
+    func importRecords(_ records: [ImportedRecord], into category: RecordCategory) throws -> ImportResult {
+        func key(_ date: Date, _ body: String) -> String { "\(date.unixMillis / 1000)|\(body.trimmingCharacters(in: .whitespacesAndNewlines))" }
+        var known = Set(try database.entries().map { key($0.occurredAt, $0.body) })
+        var drafts: [RecordDraft] = []
+        for record in records where known.insert(key(record.date, record.body)).inserted {
+            drafts.append(RecordDraft(category: category, body: record.body, data: category == .ledger ? record.ledger?.json : nil,
+                                      occurredAt: record.date))
+        }
+        var result = ImportResult(alreadyHere: records.count - drafts.count)
+        result.ids = try database.add(drafts, source: .imported, captureID: UUIDv7.make()).map(\.id)
+        didChangeData()
+        return result
+    }
+
+    func undoImport(_ result: ImportResult) {
+        try? database.deleteEntries(ids: result.ids)
+        didChangeData()
+    }
+
+    // MARK: Saving from Talk (PRD B8)
+
+    /// Saves confirmed records together with the line in the conversation that leads back to them.
+    func keepFromTalk(_ drafts: [RecordDraft]) throws -> [RecordEntry] {
+        guard !drafts.isEmpty else { return [] }
+        var names: [String] = []
+        for draft in drafts {
+            let name = String(localized: draft.category.title)
+            if !names.contains(name) { names.append(name) }
+        }
+        let line = try database.addMessage(role: .event, content: drafts.allSatisfy { $0.change != nil } ? String(localized: "To-do updated")
+                                               : String(localized: "Saved to \(names.joined(separator: ", "))"), face: nil)
+        do {
+            return try captureService.keep(drafts, source: .chat, messageID: line.id)
+        } catch {
+            try? database.deleteMessage(id: line.id)
+            throw error
+        }
+    }
+
+    // MARK: Shelves (PRD C2)
+
+    var shelves: ShelfList { ShelfList.decode((try? database.document(.shelves))?.content) }
+
+    /// A tag's own place if it has one, otherwise just the tag.
+    func scope(for tag: String) -> RecordScope {
+        shelves.shelves.first { $0.tags.count == 1 && Tags.contains($0.tags, tag) }.map(RecordScope.shelf) ?? .tag(tag)
+    }
+
+    func updateShelves(_ change: (inout ShelfList) -> Void) {
+        var list = shelves
+        change(&list)
+        try? database.setDocument(.shelves, list.json, origin: .user)
+        didChangeData()
     }
 
     // MARK: Names of measures
@@ -125,7 +236,7 @@ final class AppModel {
     private(set) var earlierLeft: Int?
 
     func earlierRecords(in category: RecordCategory) -> [RecordEntry] {
-        guard [.ledger, .health, .sleep, .mood, .books].contains(category) else { return [] }
+        guard [.ledger, .health].contains(category) else { return [] }
         return ((try? database.entries(in: category)) ?? []).filter(\.mayHoldUnreadNumbers)
     }
 
@@ -172,7 +283,7 @@ final class AppModel {
     // MARK: Backup, packs, restore (PRD E2, docs/BACKUP.md)
 
     func makeBackup(passphrase: String) async throws -> URL {
-        try await BackupService.makeFile(try database.backupContent(settings: settings.backupValue), passphrase: passphrase)
+        try await BackupService.makeFile(try database.backupContent(settings: settings.backupValue, withConversation: settings.backupIncludesChat), passphrase: passphrase)
     }
 
     func makePack(_ selection: PackSelection, passphrase: String) async throws -> URL {

@@ -13,15 +13,15 @@ final class AppDatabaseTests: XCTestCase {
         let counts = try database.counts()
         XCTAssertEqual(counts[.journal], 2)
         XCTAssertEqual(counts[.ledger], 1)
-        XCTAssertEqual(counts[.sleep], 0)
+        XCTAssertEqual(counts[.health], 0)
     }
 
     func testUpdateMovesEntryToAnotherCategory() throws {
         let database = try AppDatabase.inMemory()
         let entry = try XCTUnwrap(try database.add([RecordDraft(category: .journal, body: "Read a book")], source: .manual).first)
-        try database.updateEntry(id: entry.id, body: "Finished the book", category: .books)
+        try database.updateEntry(id: entry.id, body: "Finished the book", category: .notes)
         let updated = try XCTUnwrap(try database.entry(id: entry.id))
-        XCTAssertEqual(updated.category, .books)
+        XCTAssertEqual(updated.category, .notes)
         XCTAssertEqual(updated.body, "Finished the book")
     }
 
@@ -36,13 +36,13 @@ final class AppDatabaseTests: XCTestCase {
 
     func testDeleteEverythingKeepsCategories() throws {
         let database = try AppDatabase.inMemory()
-        try database.add([RecordDraft(category: .mood, body: "ok")], source: .manual)
+        try database.add([RecordDraft(category: .health, body: "ok")], source: .manual)
         try database.addMessage(role: .user, content: "hi", face: nil)
         try database.deleteEverything()
         XCTAssertTrue(try database.entries().isEmpty)
         XCTAssertTrue(try database.messages().isEmpty)
-        try database.add([RecordDraft(category: .mood, body: "again")], source: .manual)
-        XCTAssertEqual(try database.counts()[.mood], 1)
+        try database.add([RecordDraft(category: .health, body: "again")], source: .manual)
+        XCTAssertEqual(try database.counts()[.health], 1)
     }
 
     func testRecordCanBeWrittenForAnEarlierDay() throws {

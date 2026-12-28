@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsRoute: String, Hashable {
-    case mirror, theme, paper, icon, model, backup, pack, manage, lock, deleteAll
+    case mirror, theme, paper, icon, model, backup, pack, importing, manage, lock, deleteAll
 }
 
 /// Settings (UI_SPEC §4.7): rows show current values, never explanations.
@@ -61,6 +61,7 @@ struct SettingsView: View {
                     Section("Your data") {
                         row(.backup, "Backup", symbol: "externaldrive") { Text(BackupStatus.text(settings.lastBackupAt)) }
                         row(.pack, "Pack", symbol: "shippingbox") { EmptyView() }
+                        row(.importing, "Import", symbol: "square.and.arrow.down") { EmptyView() }
                         row(.manage, "Manage", symbol: "tray.full") { Text(summary.totalBytes.fileSize) }
                         row(.lock, "App lock", symbol: "lock") { Text(model.lock.isEnabled ? "On" : "Off") }
                     }
@@ -83,10 +84,10 @@ struct SettingsView: View {
                 }
                 .listRowBackground(Warmth.card)
             }
-            .warmPage()
+            .warmPage(washed: true)
             .navigationTitle(Text("Settings"))
             .navigationDestination(for: SettingsRoute.self, destination: destination)
-            .task(id: model.revision) { summary = (try? model.database.storageSummary()) ?? StorageSummary() }
+            .task(id: model.revision) { summary = model.storageSummary() }
         }
     }
 
@@ -105,6 +106,7 @@ struct SettingsView: View {
         case .model: ModelSettingsView(mode: .settings)
         case .backup: BackupView()
         case .pack: PackView()
+        case .importing: ImportView()
         case .manage: ManageDataView()
         case .lock: AppLockView()
         case .deleteAll: DeleteAllDataView()

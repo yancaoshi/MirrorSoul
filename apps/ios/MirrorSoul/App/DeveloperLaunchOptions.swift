@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import UIKit
 
 /// Launch arguments for simulator runs and UI tests. Compiled into Debug builds only;
 /// App Store builds contain none of this. Documented in apps/ios/README.md.
@@ -81,11 +81,42 @@ enum DeveloperLaunchOptions {
         let keychain = KeychainStore(service: name)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         let model = AppModel(database: database, defaults: defaults, keychain: keychain,
-                             lock: AppLock(defaults: defaults, keychain: keychain), safetySnapshot: SafetySnapshot(folder: folder))
+                             lock: AppLock(defaults: defaults, keychain: keychain), safetySnapshot: SafetySnapshot(folder: folder), chatPhotos: ChatPhotos(folder: folder.appendingPathComponent("photos")))
         model.schedulesNotifications = false
         apply(to: model)
+        // `-ms-sample-alarm`: a to-do that really rings, as an alarm, within a minute and a half.
+        if ProcessInfo.processInfo.arguments.contains("-ms-sample-alarm") {
+            model.schedulesNotifications = true
+            // Notifications ring on the minute: the first full one at least 25 seconds away.
+            let soon = Calendar.current.dateInterval(of: .minute, for: Date().addingTimeInterval(25))?.end ?? Date()
+            let data = ReminderData(due: soon, alarm: true)
+            _ = try? model.database.add([RecordDraft(category: .todo, body: "Take the bread out", data: data.json)], source: .manual)
+        }
         return model
     }
+
+    /// `-ms-sample-photo`: Talk opens with a drawn receipt attached (tests can't drive the photo picker reliably).
+    static var samplePhoto: TalkPhoto? {
+        guard ProcessInfo.processInfo.arguments.contains("-ms-sample-photo") else { return nil }
+        let size = CGSize(width: 420, height: 520)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let text = "GREEN BASKET MARKET\n\n2026-12-24  18:42\n\nBread       4.20\nOlive oil  11.50\nCheese     11.70\n\nTOTAL      27.40\n\nVISA **** 1234"
+            (text as NSString).draw(in: CGRect(x: 40, y: 40, width: 360, height: 460), withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: 20, weight: .regular)])
+        }
+        return image.pngData().flatMap(TalkPhoto.init)
+    }
+
+    /// `-ms-sample-import`: the import screen opens with a small CSV already read (tests can't drive the file picker).
+    static var sampleImport: [ImportedRecord]? {
+        guard ProcessInfo.processInfo.arguments.contains("-ms-sample-import") else { return nil }
+        let csv = "date,description,category,amount,account\n2024-03-25,Lunch with Sam,Food,-35.50,Visa\n2024-03-26,Taxi,Transport,-18,Visa\n2024-03-28,Salary,,3800,Bank\n"
+        return try? JournalImport.read(Data(csv.utf8), name: "sample.csv", fileDate: Date())
+    }
+
+    /// `-ms-sample-speech`: Jot hears a scripted text instead of the microphone.
+    static var samplesSpeech: Bool { ProcessInfo.processInfo.arguments.contains("-ms-sample-speech") }
 
     /// `-ms-guide-page 0…3`: open the first-run guide on that page.
     static var guidePage: Int? {
@@ -111,9 +142,9 @@ enum DeveloperLaunchOptions {
     }
 
     static let earlier: [(Int, [RecordDraft])] = [
-        (1, [RecordDraft(category: .journal, body: "Beautiful sunset on the way home. I stood there for a while."), RecordDraft(category: .mood, body: "Calm, a little homesick")]),
-        (2, [RecordDraft(category: .ledger, body: "Coffee 28"), RecordDraft(category: .sleep, body: "Slept seven and a half hours, woke up rested")]),
-        (4, [RecordDraft(category: .journal, body: "Told someone my idea for the first time. They didn't interrupt me."), RecordDraft(category: .people, body: "Sam likes lattes without sugar"), RecordDraft(category: .ideas, body: "Make a year in review just for me")]),
+        (1, [RecordDraft(category: .journal, body: "Beautiful sunset on the way home. I stood there for a while."), RecordDraft(category: .health, body: "Calm, a little homesick")]),
+        (2, [RecordDraft(category: .ledger, body: "Coffee 28"), RecordDraft(category: .health, body: "Slept seven and a half hours, woke up rested")]),
+        (4, [RecordDraft(category: .journal, body: "Told someone my idea for the first time. They didn't interrupt me."), RecordDraft(category: .notes, body: "Sam likes lattes without sugar", tags: ["People"]), RecordDraft(category: .notes, body: "Make a year in review just for me", tags: ["Ideas"])]),
         (6, [RecordDraft(category: .health, body: "Ran three kilometers, knee a bit sore")])
     ]
 
@@ -129,10 +160,10 @@ enum DeveloperLaunchOptions {
     static let sampleRecords: [RecordDraft] = [
         RecordDraft(category: .journal, body: "Snapped at my sister. What I really wanted to say was: I am tired."),
         RecordDraft(category: .ledger, body: "Lunch 35, noodles with Sam"),
-        RecordDraft(category: .mood, body: "A bit down. Sam is leaving for a new job"),
-        RecordDraft(category: .books, body: "Finished The Remains of the Day"),
-        RecordDraft(category: .sleep, body: "Only five hours of sleep again"),
-        RecordDraft(category: .ideas, body: "Try two hours without my phone this weekend")
+        RecordDraft(category: .health, body: "A bit down. Sam is leaving for a new job"),
+        RecordDraft(category: .notes, body: "Finished The Remains of the Day", tags: ["Books"]),
+        RecordDraft(category: .health, body: "Only five hours of sleep again"),
+        RecordDraft(category: .notes, body: "Try two hours without my phone this weekend", tags: ["Ideas"])
     ]
 }
 #endif

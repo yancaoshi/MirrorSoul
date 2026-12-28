@@ -61,13 +61,17 @@ struct OpenFileSheet: View {
                     .font(.system(.title3, design: .serif).weight(.medium))
                 VStack(spacing: 12) {
                     LabeledContent { Text(content.entries.count, format: .number) } label: { Label("Records", systemImage: "book.closed") }
-                    LabeledContent {
-                        Text(content.messages.filter { $0.role != ChatRole.event.rawValue }.count, format: .number)
-                    } label: { Label("Messages", systemImage: "bubble.left") }
+                    // Older files hold the conversation too.
+                    if !content.messages.isEmpty {
+                        LabeledContent {
+                            Text(content.messages.filter { $0.role != ChatRole.event.rawValue }.count, format: .number)
+                        } label: { Label("Messages", systemImage: "bubble.left") }
+                    }
                 }
                 .warmCard()
                 Label(content.kind == .full
-                      ? "This replaces all records, messages and settings on this device."
+                      ? (content.conversations.isEmpty ? "This replaces all records and settings on this device. Your chat stays."
+                                                       : "This replaces all records, messages and settings on this device.")
                       : "This only adds. Nothing on this device is removed, and the newer copy of a record wins.",
                       systemImage: content.kind == .full ? "arrow.triangle.2.circlepath" : "plus.square.on.square")
                     .font(.subheadline)

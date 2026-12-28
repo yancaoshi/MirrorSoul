@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// Pure system-prompt assembly (PRD G3, §6.4) — no UI dependency, contract-tested.
 enum PromptBuilder {
@@ -14,9 +15,11 @@ enum PromptBuilder {
     /// Layers of the prompt stack: persona, face, context (time, memory), then the user's learned preferences.
     /// Memory is always stated, even when empty, so the model never fills the gap with invented history.
     static func systemPrompt(persona: String, face: MirrorFace, style: [FeedbackReason] = [], userNote: String? = nil,
-                             understanding: String? = nil, memory: String? = nil,
+                             understanding: String? = nil, memory: String? = nil, language: String? = nil,
                              now: Date = Date(), timeZone: TimeZone = .current) -> String {
         var context = "## Context\nFor the user it is \(timeOfDay(now, timeZone: timeZone))."
+        // Said outright: some models drift into their own main language, most of all in saved notes.
+        if let language { context += "\nThey are writing in \(language). Reply in \(language), and write any note to save in \(language)." }
         if let memory, !memory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             context += "\n\n## Memory (the user's own words, summarized)\n\(memory.trimmingCharacters(in: .whitespacesAndNewlines))"
         } else {
@@ -46,6 +49,15 @@ enum PromptBuilder {
         return "## This user's preferences (they override the general style above)\n" + parts.joined(separator: "\n\n")
     }
 
+    /// The language of the latest messages, in English ("Spanish"), worked out on the device. Nil when unsure.
+    static func language(of history: [StoredMessage]) -> String? {
+        let recent = history.filter { $0.role == .user }.suffix(3).map(\.content).joined(separator: "\n")
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(recent)
+        guard let best = recognizer.languageHypotheses(withMaximum: 1).first, best.value > 0.6 else { return nil }
+        return Locale(identifier: "en").localizedString(forLanguageCode: best.key.rawValue)
+    }
+
     /// "Friday, late night": a part of the day, not a clock time. An exact time tempts the model to quote it.
     static func timeOfDay(_ date: Date, timeZone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
@@ -65,10 +77,28 @@ enum PromptBuilder {
         return "\(weekday), \(period)"
     }
 
+    /// How many messages after a photo it is still sent along, so "which was the most expensive?" can be answered.
+    static let photoFollowUps = 6
+
+    /// The latest photo of the conversation, if it is recent enough to still be talked about.
+    static func recentPhoto(in history: [StoredMessage], load: (String) -> Data?) -> (messageID: String, jpeg: Data)? {
+        let turns = history.filter { ($0.role == .user || $0.role == .assistant) && $0.status == .ok }
+        guard let message = turns.suffix(photoFollowUps + 1).last(where: \.hadPhoto), let jpeg = load(message.id) else { return nil }
+        return (message.id, jpeg)
+    }
+
     /// Full request: system + recent user/assistant turns (events and failed sends excluded).
-    static func chatMessages(system: String, history: [StoredMessage], window: Int = AppConfig.BYOK.historyWindow) -> [LLMMessage] {
+    static func chatMessages(system: String, history: [StoredMessage], window: Int = AppConfig.BYOK.historyWindow,
+                             photo: (messageID: String, jpeg: Data)? = nil) -> [LLMMessage] {
         let turns = history.filter { ($0.role == .user || $0.role == .assistant) && $0.status == .ok }
         let recent = turns.suffix(window)
-        return [LLMMessage(role: "system", content: system)] + recent.map { LLMMessage(role: $0.role.rawValue, content: $0.content) }
+        return [LLMMessage(role: "system", content: system)] + recent.map { message in
+            if let photo, photo.messageID == message.id {
+                return LLMMessage(role: message.role.rawValue, content: message.content, image: photo.jpeg)
+            }
+            // Said plainly, so the mirror doesn't invent what it saw.
+            let gone = message.hadPhoto ? "(Sent a photo here, which you can no longer see.)\n" : ""
+            return LLMMessage(role: message.role.rawValue, content: gone + message.content)
+        }
     }
 }

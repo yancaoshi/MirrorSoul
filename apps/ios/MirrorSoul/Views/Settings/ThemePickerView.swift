@@ -41,12 +41,21 @@ private struct ThemePreview: View {
                 Text("Journal")
                     .foregroundStyle(.primary)
                 Spacer()
+                // What the colour brings with it.
+                ForEach(RecordCategory.allCases) { category in
+                    Image(systemName: category.symbol).font(.footnote).foregroundStyle(category.tint)
+                }
             }
+            Text("How was your day?")
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Warmth.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Warmth.line, lineWidth: 0.5))
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text("I'm here. Say anything.")
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .foregroundStyle(Spectrum.onFillColor(at: settings.hue))
-                .background(Spectrum.fillColor(at: settings.hue), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Warmth.mainSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             Button {} label: {
                 Text("Save").frame(maxWidth: .infinity)
             }

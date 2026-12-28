@@ -28,6 +28,17 @@ struct KeychainStore: Sendable {
         guard status == errSecSuccess else { throw KeychainStoreError.unexpectedStatus(status) }
     }
 
+    /// True only when the item certainly isn't on this device, not when it can't be read right now.
+    func isMissing(account: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        return SecItemCopyMatching(query as CFDictionary, nil) == errSecItemNotFound
+    }
+
     func get(account: String = AppConfig.BYOK.apiKeyAccount) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

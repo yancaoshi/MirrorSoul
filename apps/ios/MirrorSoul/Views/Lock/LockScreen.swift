@@ -19,9 +19,19 @@ struct LockScreen: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .opacity(wait > 0 ? 1 : 0)
-                PINPad(biometrySymbol: lock.biometry.symbol, disabled: wait > 0,
-                       onBiometry: { Task { await lock.unlockWithBiometrics() } },
-                       onComplete: { await lock.unlock(pin: $0) })
+                if lock.needsPhonePasscode {
+                    Text("Your PIN stayed on your old phone. Open with this phone's passcode, then set a new PIN in Settings.")
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 32)
+                    Button("Open") { Task { await lock.unlockWithPhonePasscode() } }
+                        .buttonStyle(.prominent)
+                        .controlSize(.large)
+                } else {
+                    PINPad(biometrySymbol: lock.biometry.symbol, disabled: wait > 0,
+                           onBiometry: { Task { await lock.unlockWithBiometrics() } },
+                           onComplete: { await lock.unlock(pin: $0) })
+                }
                 Button("Forgot") { forgot = true }
                     .font(.subheadline)
                     .frame(minHeight: 44)

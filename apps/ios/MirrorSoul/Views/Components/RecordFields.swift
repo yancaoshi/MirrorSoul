@@ -15,6 +15,10 @@ struct RecordEdit: Equatable {
     var rings: Bool
     var due: Date
     var repeats: ReminderData.Repeat
+    var alarm: Bool
+    var tags: [String]
+    /// A tag being typed; it counts even if Return was never pressed.
+    var typedTag = ""
     private let originalReminder: ReminderData
     private let originalCategory: RecordCategory
     private let originalData: String?
@@ -30,15 +34,19 @@ struct RecordEdit: Equatable {
         account = ledger.account ?? ""
         measures = entry.measures
         values = entry.measures.map { measure in measure.value.map { "\($0)" } ?? measure.text ?? "" }
-        let reminder = entry.category == .reminders ? entry.reminder : ReminderData()
+        let reminder = entry.category == .todo ? entry.reminder : ReminderData()
         originalReminder = reminder
         rings = reminder.due != nil
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
         due = reminder.due ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
         repeats = reminder.repeats
+        alarm = reminder.alarm
+        tags = entry.tags
         originalCategory = entry.category
         originalData = entry.data
     }
+
+    var allTags: [String] { Tags.clean(tags + typedTag.split(separator: ",").map(String.init)) }
 
     /// What `entries.data` should hold after this edit.
     var data: String? {
@@ -47,8 +55,8 @@ struct RecordEdit: Equatable {
             return LedgerData(amount: Self.number(amount), income: income, spend: income ? .other : spend,
                               account: account.isEmpty ? nil : account).json
         }
-        if category == .reminders {
-            var reminder = ReminderData(due: rings ? due : nil, repeats: repeats, done: originalReminder.done)
+        if category == .todo {
+            var reminder = ReminderData(due: rings ? due : nil, repeats: rings ? repeats : .none, done: originalReminder.done, alarm: rings && alarm)
             // A new time brings a finished reminder back.
             if reminder.due != originalReminder.due { reminder.done = false }
             return reminder.json
@@ -109,13 +117,25 @@ struct RecordFields: View {
                     } label: { Text("Account") }
                 }
                 .warmCard()
-            } else if edit.category == .reminders {
+            } else if edit.category == .todo {
                 VStack(spacing: 12) {
                     Toggle("Remind me", isOn: $edit.rings.animation(.smooth))
                     if edit.rings {
                         DatePicker("At", selection: $edit.due)
-                        Picker("Repeat", selection: $edit.repeats) {
-                            ForEach(ReminderData.Repeat.allCases) { Text($0.title).tag($0) }
+                        LabeledContent {
+                            Picker("Repeat", selection: $edit.repeats) {
+                                ForEach(ReminderData.Repeat.allCases) { Text($0.title).tag($0) }
+                            }
+                        } label: { Text("Repeat") }
+                        Picker("Ring as", selection: $edit.alarm) {
+                            Text("Notification").tag(false)
+                            Text("Alarm").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        if edit.alarm {
+                            Text("Rings even in silent mode, until you stop it.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
@@ -135,12 +155,16 @@ struct RecordFields: View {
                 }
                 .warmCard()
             }
-            if edit.category != .reminders {
+            if edit.category != .todo {
                 DatePicker("When", selection: $edit.date, in: ...max(Date(), edit.date))
             }
             TextField("Text", text: $edit.body, axis: .vertical)
                 .font(.system(.body, design: .serif))
                 .lineSpacing(6)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Tags").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                TagEditor(tags: $edit.tags, typed: $edit.typedTag)
+            }
         }
     }
 }

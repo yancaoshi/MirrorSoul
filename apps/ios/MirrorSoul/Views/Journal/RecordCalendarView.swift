@@ -3,8 +3,7 @@ import SwiftUI
 /// A calendar of records by week, month or year (PRD C1a). The Journal tab shows every category
 /// ("what did that day hold?"); a category view shows its own, and Ledger shows what was spent.
 struct RecordCalendarView: View {
-    /// Nil = every category.
-    var category: RecordCategory? = nil
+    var scope = RecordScope.everything
     /// Category views have their own input bar.
     var showsComposeButton = true
 
@@ -19,7 +18,7 @@ struct RecordCalendarView: View {
     @State private var pendingDelete: RecordEntry?
 
     private var calendar: Calendar { .current }
-    private var isLedger: Bool { category == .ledger }
+    private var isLedger: Bool { scope.category == .ledger }
     private var interval: DateInterval { period.interval(containing: anchor) }
     private var month: Date { anchor.startOfMonth }
 
@@ -57,7 +56,7 @@ struct RecordCalendarView: View {
                         }
                 )
         }
-        .background(Warmth.background.ignoresSafeArea())
+        .background { if showsComposeButton { PageBackground() } else { Warmth.background.ignoresSafeArea() } }
         .sensoryFeedback(.selection, trigger: selected)
         .sensoryFeedback(.selection, trigger: period)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: interval.start)
@@ -77,7 +76,7 @@ struct RecordCalendarView: View {
             }
         }
         .sheet(isPresented: $composing) {
-            ComposeView(category: category ?? .journal, day: selected)
+            ComposeView(category: scope.addsTo, day: selected)
         }
         .confirmationDialog(Text("Delete this record?"), isPresented: Binding(
             get: { pendingDelete != nil },
@@ -91,7 +90,7 @@ struct RecordCalendarView: View {
             Text("This can't be undone.")
         }
         .task(id: model.revision) {
-            entries = (try? model.database.entries(in: category)) ?? []
+            entries = (try? scope.entries(in: model.database)) ?? []
         }
     }
 
@@ -116,7 +115,7 @@ struct RecordCalendarView: View {
             }
         case .year:
             ScrollView {
-                YearGrid(year: interval.start, byDay: byDay, tint: category?.tint ?? .accentColor) { picked in
+                YearGrid(year: interval.start, byDay: byDay, tint: scope.tint) { picked in
                     anchor = picked
                     selected = picked
                     withAnimation(.smooth) { period = .month }
@@ -504,6 +503,7 @@ private struct DayEntryCard: View {
                     .foregroundStyle(.primary)
                     .lineLimit(5)
                     .multilineTextAlignment(.leading)
+                if !entry.tags.isEmpty { TagLine(tags: entry.tags) }
             }
         }
         .warmCard()

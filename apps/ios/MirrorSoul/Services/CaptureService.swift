@@ -16,7 +16,8 @@ struct CaptureService: Sendable {
         // Read by the model: no numbers means none were said, so it isn't offered for reading again.
         drafts = drafts.map { draft in
             var draft = draft
-            if draft.category == .reminders { draft.data = draft.data ?? ReminderData().json }
+            if draft.change != nil { return draft }
+            if draft.category == .todo { draft.data = draft.data ?? ReminderData().json }
             if draft.category != .ledger { draft.data = draft.data ?? RecordData().json }
             return draft
         }
@@ -28,9 +29,22 @@ struct CaptureService: Sendable {
 
     /// Saves records, all or none. Those of one capture share an id.
     @discardableResult
-    func keep(_ drafts: [RecordDraft], source: EntrySource) throws -> [RecordEntry] {
+    func keep(_ drafts: [RecordDraft], source: EntrySource, messageID: String? = nil) throws -> [RecordEntry] {
         guard !drafts.isEmpty else { return [] }
-        return try database.add(drafts, source: source, captureID: UUIDv7.make())
+        let changed = try drafts.filter { $0.change != nil }.compactMap { try apply($0, messageID: messageID) }
+        return try changed + database.add(drafts.filter { $0.change == nil }, source: source, captureID: UUIDv7.make(), sourceMessageID: messageID)
+    }
+
+    /// Changes the to-do a draft is about; nil when that removed it.
+    private func apply(_ draft: RecordDraft, messageID: String?) throws -> RecordEntry? {
+        guard let id = draft.changedID, let change = draft.change else { return nil }
+        if change.kind == .cancel {
+            try database.deleteEntries(ids: [id])
+            return nil
+        }
+        try database.updateEntry(id: id, body: draft.body, category: draft.category, data: draft.data, tags: draft.tags)
+        if let messageID { try database.link(entryID: id, toMessage: messageID) }
+        return try database.entry(id: id)
     }
 
     /// Reads and saves in one step, for what needs no checking.
@@ -42,7 +56,7 @@ struct CaptureService: Sendable {
     /// split into several records. A plain note goes straight in.
     static func needsReview(_ drafts: [RecordDraft]) -> Bool {
         drafts.count > 1 || drafts.contains { draft in
-            draft.category == .ledger || draft.category == .reminders || draft.occurredAt != nil || (RecordData.decode(draft.data)?.measures ?? []).contains { $0.value != nil }
+            draft.category == .ledger || draft.category == .todo || draft.occurredAt != nil || (RecordData.decode(draft.data)?.measures ?? []).contains { $0.value != nil }
         }
     }
 }

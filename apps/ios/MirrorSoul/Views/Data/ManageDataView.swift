@@ -195,7 +195,7 @@ struct ManageDataView: View {
         let messages = ((try? model.database.messages()) ?? []).filter { $0.role != .event }
             .map { Item(id: $0.id, kind: .message($0.role), text: $0.content, date: $0.createdAt) }
         items = (records + messages).sorted { $0.date > $1.date }
-        summary = (try? model.database.storageSummary()) ?? StorageSummary()
+        summary = model.storageSummary()
         if items.isEmpty { selecting = false }
     }
 

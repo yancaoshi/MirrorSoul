@@ -6,13 +6,13 @@ final class CaptureServiceTests: XCTestCase {
         let database = try AppDatabase.inMemory()
         let service = CaptureService(database: database, classifier: StubClassifier(result: .success([
             RecordDraft(category: .ledger, body: "Lunch 35"),
-            RecordDraft(category: .mood, body: "A bit left behind")
+            RecordDraft(category: .health, body: "A bit left behind")
         ])))
         let saved = try await service.save("Lunch 35, felt a bit left behind")
-        XCTAssertEqual(saved.map(\.category), [.ledger, .mood])
+        XCTAssertEqual(saved.map(\.category), [.ledger, .health])
         XCTAssertEqual(Set(saved.compactMap(\.captureID)).count, 1)
         XCTAssertEqual(try database.counts()[.ledger], 1)
-        XCTAssertEqual(try database.counts()[.mood], 1)
+        XCTAssertEqual(try database.counts()[.health], 1)
     }
 
     func testClassifierFailureKeepsTextInJournal() async throws {

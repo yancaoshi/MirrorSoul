@@ -11,7 +11,7 @@ struct JournalView: View {
                     RecordCalendarView()
                         .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 } else {
-                    RecordListView(category: .journal)
+                    RecordListView(scope: .category(.journal))
                         .transition(.opacity.combined(with: .scale(scale: 1.02)))
                 }
             }
@@ -33,9 +33,9 @@ struct JournalView: View {
     }
 }
 
-/// Records of one category grouped by local day. Shared by Journal and category views.
+/// Records of one category, shelf or tag, grouped by local day. Shared by Journal and category views.
 struct RecordListView: View {
-    var category: RecordCategory
+    var scope: RecordScope
     /// Category views add their own input bar; Journal uses the compose button.
     var showsComposeButton = true
 
@@ -44,11 +44,22 @@ struct RecordListView: View {
     @State private var query = ""
     @State private var composing = false
     @State private var pendingDelete: RecordEntry?
+    /// Narrows the list to one tag.
+    @State private var tag: String?
+
+    /// The tags in this list worth filtering by; a list that is about one tag needs no chip for it.
+    private var tagChoices: [String] {
+        Tags.counted(entries).map(\.tag).filter { !Tags.contains(scope.shelf?.tags ?? [], $0) || (scope.shelf?.tags.count ?? 0) > 1 }.prefix(12).map { $0 }
+    }
 
     private var filtered: [RecordEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
+        let entries = tag.map { tag in entries.filter { Tags.contains($0.tags, tag) } } ?? entries
         guard !trimmed.isEmpty else { return entries }
-        return entries.filter { $0.body.localizedCaseInsensitiveContains(trimmed) }
+        // A tag finds what the words don't say: "work" finds the day the boss was unfair.
+        return entries.filter { entry in
+            entry.body.localizedStandardContains(trimmed) || entry.tags.contains { $0.localizedStandardContains(trimmed) }
+        }
     }
 
     private var days: [DaySection] {
@@ -58,11 +69,28 @@ struct RecordListView: View {
 
     var body: some View {
         List {
+            if !tagChoices.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(tagChoices, id: \.self) { choice in
+                            let isOn = tag.map { Tags.same($0, choice) } ?? false
+                            Button { withAnimation(.smooth) { tag = isOn ? nil : choice } } label: { TagChip(tag: choice, isOn: isOn) }
+                                .buttonStyle(.pressableCard)
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+            }
             ForEach(days) { section in
                 Section(section.day.dayHeader) {
                     ForEach(section.items) { entry in
                         NavigationLink(value: entry) {
-                            RecordRow(entry: entry, showsCategory: category != .journal)
+                            RecordRow(entry: entry, showsCategory: scope.category == nil)
                         }
                         .listRowBackground(Warmth.card)
                         .swipeActions {
@@ -76,7 +104,7 @@ struct RecordListView: View {
                 }
             }
         }
-        .warmPage()
+        .warmPage(washed: showsComposeButton)
         .overlay {
             if entries.isEmpty {
                 EmptyStateView(text: "Nothing recorded yet")
@@ -101,7 +129,7 @@ struct RecordListView: View {
             }
         }
         .sheet(isPresented: $composing) {
-            ComposeView(category: category)
+            ComposeView(category: scope.addsTo)
         }
         .confirmationDialog(Text("Delete this record?"), isPresented: Binding(
             get: { pendingDelete != nil },
@@ -115,7 +143,8 @@ struct RecordListView: View {
             Text("This can't be undone.")
         }
         .task(id: model.revision) {
-            entries = (try? model.database.entries(in: category)) ?? []
+            entries = (try? scope.entries(in: model.database)) ?? []
+            if let chosen = tag, !Tags.contains(tagChoices, chosen) { tag = nil }
         }
     }
 }
@@ -128,7 +157,7 @@ struct DaySection: Identifiable {
 
 struct RecordRow: View {
     var entry: RecordEntry
-    /// Journal rows already say what they are; other categories show their icon.
+    /// Only lists that mix categories need the icon.
     var showsCategory = true
 
     var body: some View {
@@ -159,6 +188,7 @@ struct RecordRow: View {
                     .font(.system(.body, design: .serif))
                     .lineSpacing(4)
                     .lineLimit(4)
+                if !entry.tags.isEmpty { TagLine(tags: entry.tags) }
             }
         }
         .padding(.vertical, 4)

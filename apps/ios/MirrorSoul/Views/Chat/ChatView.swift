@@ -19,6 +19,17 @@ struct ChatView: View {
     @State private var thanked = 0
     @State private var failedSelection: StoredMessage?
     @State private var askingConsent = false
+    @State private var photo: TalkPhoto?
+    /// Photos of messages that haven't been answered yet, for Retry. Gone with the app.
+    @State private var waiting: [String: TalkPhoto] = [:]
+    @State private var clearing = false
+    @State private var voice = TalkVoice()
+    @State private var askingPhotoConsent = false
+    @State private var photoProblem: LocalizedStringKey?
+    /// What the mirror was asked to save, waiting to be checked.
+    @State private var request: TalkRequest?
+    /// The "Saved to …" line whose records are open.
+    @State private var opened: StoredMessage?
     @FocusState private var composerFocused: Bool
 
     var body: some View {
@@ -31,6 +42,7 @@ struct ChatView: View {
                                 EventLine(text: message.createdAt.dayHeader)
                             }
                             MessageRow(message: message, rating: ratings[message.id],
+                                       onEventTap: { opened = message },
                                        onFailedTap: { failedSelection = message },
                                        onRate: { rate(message, $0) })
                             .id(message.id)
@@ -61,7 +73,7 @@ struct ChatView: View {
                     }
                 }
             }
-            .background(Warmth.background.ignoresSafeArea())
+            .background(PageBackground())
             // How the mirror talks is chosen in Settings → Mirror, not switched mid-conversation.
             .navigationTitle(Text("Talk"))
             .navigationBarTitleDisplayMode(.inline)
@@ -83,6 +95,9 @@ struct ChatView: View {
             }
             .sensoryFeedback(.impact(flexibility: .soft), trigger: messages.last?.id)
             .sensoryFeedback(.success, trigger: thanked)
+            #if DEBUG
+            .task { if let sample = DeveloperLaunchOptions.samplePhoto { photo = sample } }
+            #endif
             .task(id: model.revision) { reload() }
             .sheet(item: $askingWhy) { target in
                 FeedbackReasonSheet { reasons in
@@ -94,6 +109,11 @@ struct ChatView: View {
                 }
                 .presentationDetents([.height(320)])
             }
+            .sheet(item: $request) { request in
+                CaptureSheet(category: request.category, typedText: request.note, fromTalk: true)
+            }
+            .sheet(isPresented: $clearing) { ClearChatView() }
+            .sheet(item: $opened) { SavedFromTalkView(message: $0) }
             .sheet(isPresented: $showModelSettings) {
                 NavigationStack {
                     ModelSettingsView(mode: .settings)
@@ -107,6 +127,18 @@ struct ChatView: View {
             .aiConsentAlert(isPresented: $askingConsent, declineLabel: "Cancel") {
                 model.grantAIConsent()
                 Task { await send() }
+            }
+            .alert(Text("Send photos to \(model.providerName)?"), isPresented: $askingPhotoConsent) {
+                Button("Allow") {
+                    model.grantPhotoConsent()
+                    Task { await send() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The photo goes to \(model.providerName) without its location, to get a reply, and again with your next few messages. A small copy stays in this chat until you clear it.")
+            }
+            .alert(photoProblem.map { Text($0) } ?? Text(verbatim: ""), isPresented: Binding(get: { photoProblem != nil }, set: { if !$0 { photoProblem = nil } })) {
+                Button("OK") {}
             }
             .confirmationDialog(Text("Not sent"), isPresented: Binding(
                 get: { failedSelection != nil },
@@ -122,14 +154,65 @@ struct ChatView: View {
 
     @ViewBuilder private var composer: some View {
         if model.canTalk {
+            VStack(alignment: .leading, spacing: 8) {
+            if let photo, let image = UIImage(data: photo.jpeg) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(alignment: .topTrailing) {
+                        Button { self.photo = nil } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6))
+                        }
+                        .offset(x: 8, y: -8)
+                        .accessibilityLabel(Text("Remove"))
+                    }
+                    .padding(.top, 6)
+                    .padding(.leading, 6)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("talk.photo.preview")
+            }
+            if voice.mode != nil {
+                VoiceCard(voice: voice).transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            ZStack {
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("Say what's on your mind", text: $draft, axis: .vertical)
+                PhotoButton(onClear: messages.isEmpty ? nil : { clearing = true }) { picked in
+                    photo = picked
+                    if picked == nil { photoProblem = "This photo can't be read." }
+                }
+                TextField("Type, or hold to talk", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($composerFocused)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(Warmth.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Warmth.line, lineWidth: 0.5))
+                    .overlay {
+                        // Empty and at rest: a touch writes, a hold speaks. While writing, the field is the system's own.
+                        if draft.isEmpty && !composerFocused {
+                            Color.clear
+                                .modifier(TapOrHold(onTap: { composerFocused = true }, onHold: { speak(holding: true) },
+                                                    onMove: { voice.cancelling = $0 < -60 }, onRelease: released))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                if draft.isEmpty {
+                    Image(systemName: "mic")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.tint)
+                        .frame(width: 40, height: 40)
+                        .background(Warmth.mainSoft, in: Circle())
+                        .modifier(TapOrHold(onTap: { speak(holding: false) }, onHold: { speak(holding: true) },
+                                            onMove: { voice.cancelling = $0 < -60 }, onRelease: released))
+                        .accessibilityElement()
+                        .accessibilityLabel(Text("Speak"))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { speak(holding: false) }
+                        .accessibilityIdentifier("talk.mic")
+                }
+                if !draft.isEmpty || photo != nil {
                 Button {
                     Task { await send() }
                 } label: {
@@ -138,9 +221,25 @@ struct ChatView: View {
                         .frame(width: 36, height: 36)
                 }
                 .buttonStyle(.prominentCircle)
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
+                .disabled((draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photo == nil) || sending)
                 .accessibilityLabel(Text("Send"))
+                }
             }
+            // Still there while speaking, because the finger is holding on to it.
+            .opacity(voice.mode == nil ? 1 : voice.mode == .holding ? 0.35 : 0)
+            .allowsHitTesting(voice.mode != .handsFree)
+            .accessibilityHidden(voice.mode != nil)
+            if voice.mode == .handsFree { handsFreeControls }
+            }
+            }
+            .animation(.smooth, value: photo)
+            .animation(.smooth(duration: 0.25), value: voice.mode)
+            .sensoryFeedback(.impact, trigger: voice.mode)
+            .onChange(of: voice.speech.state) { _, state in
+                // Never lose what was said: it goes on as text.
+                if voice.mode != nil, state == .failed || state == .unavailable { draft = voice.stop() }
+            }
+            .onDisappear { if voice.mode != nil { draft = voice.stop() } }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Warmth.background)
@@ -156,6 +255,28 @@ struct ChatView: View {
             .padding(.vertical, 8)
             .background(.bar)
         }
+    }
+
+    private var handsFreeControls: some View {
+        HStack {
+            Button("Cancel") { voice.stop() }.frame(minHeight: 44)
+            Spacer()
+            Button {
+                Task {
+                    draft = await voice.finish()
+                    composerFocused = true
+                }
+            } label: { Label("Edit", systemImage: "keyboard").frame(minHeight: 44) }
+            Spacer()
+            Button(action: sendSpoken) {
+                Image(systemName: "arrow.up").font(.body.weight(.semibold)).frame(width: 40, height: 40)
+            }
+            .buttonStyle(.prominentCircle)
+            .disabled(voice.speech.transcript.isEmpty)
+            .accessibilityLabel(Text("Send"))
+            .accessibilityIdentifier("talk.voice.send")
+        }
+        .padding(.horizontal, 6)
     }
 
     // MARK: Actions
@@ -208,13 +329,20 @@ struct ChatView: View {
 
     private func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !sending else { return }
+        guard !text.isEmpty || photo != nil, !sending else { return }
         guard model.hasAIConsent else {
             askingConsent = true
             return
         }
+        guard photo == nil || model.hasPhotoConsent else {
+            askingPhotoConsent = true
+            return
+        }
+        guard let message = try? model.database.addMessage(role: .user, content: text, face: settings.face, hadPhoto: photo != nil) else { return }
         draft = ""
-        guard let message = try? model.database.addMessage(role: .user, content: text, face: settings.face) else { return }
+        waiting[message.id] = photo
+        if let photo { try? model.chatPhotos.save(photo.small, for: message.id) }
+        photo = nil
         reload()
         await requestReply(for: message)
     }
@@ -227,7 +355,39 @@ struct ChatView: View {
 
     private func delete(_ message: StoredMessage) {
         try? model.database.deleteMessage(id: message.id)
+        waiting[message.id] = nil
+        model.pruneChatPhotos()
         reload()
+    }
+
+    // MARK: Speaking
+
+    private func speak(holding: Bool) {
+        guard !sending else { return }
+        composerFocused = false
+        Task {
+            guard await voice.begin(holding: holding) else {
+                photoProblem = voice.speech.state == .denied
+                    ? "Microphone or speech recognition is off for MirrorSoul. You can type instead, or turn them on in Settings."
+                    : "Listening isn't possible right now."
+                voice.stop()
+                return
+            }
+        }
+    }
+
+    private func released() {
+        guard voice.release() else { return }
+        if voice.cancelling { voice.stop() } else { sendSpoken() }
+    }
+
+    private func sendSpoken() {
+        Task {
+            let words = await voice.finish()
+            guard !words.isEmpty else { return }
+            draft = words // stays in the field if a question comes first
+            await send()
+        }
     }
 
     private func requestReply(for message: StoredMessage) async {
@@ -238,15 +398,24 @@ struct ChatView: View {
         }
         sending = true
         defer { sending = false }
-        let system = PromptBuilder.systemPrompt(persona: model.persona, face: settings.face, style: learned,
-                                                userNote: userNote, understanding: understanding)
         let history = (try? model.database.messages(limit: 60)) ?? messages
-        let request = PromptBuilder.chatMessages(system: system, history: history)
+        let system = PromptBuilder.systemPrompt(persona: model.persona, face: settings.face, style: learned,
+                                                userNote: userNote, understanding: understanding,
+                                                language: PromptBuilder.language(of: history))
+        let request = PromptBuilder.chatMessages(system: system, history: history, photo: waiting[message.id].map { (message.id, $0.jpeg) }
+                                                    ?? PromptBuilder.recentPhoto(in: history, load: model.chatPhotos.load))
         do {
             let reply = try await model.chatClient.complete(request, config: config, temperature: 0.7)
-            _ = try? model.database.addMessage(role: .assistant, content: reply, face: settings.face)
+            waiting[message.id] = nil // follow-ups use the small copy
+            let (text, asked) = TalkRequest.split(reply)
+            _ = try? model.database.addMessage(role: .assistant, content: text.isEmpty ? String(localized: "Here it is. Have a look before you save it.") : text,
+                                               face: settings.face)
+            self.request = asked
         } catch {
             try? model.database.setMessageStatus(id: message.id, status: .failed)
+            if waiting[message.id] != nil, case LLMError.server(let code)? = error as? LLMError, (400..<500).contains(code) {
+                photoProblem = "This model may not be able to see photos. Choose another one in Settings."
+            }
         }
         reload()
     }
@@ -256,7 +425,10 @@ struct ChatView: View {
 
 private struct MessageRow: View {
     var message: StoredMessage
+    @Environment(AppModel.self) private var model
+    @State private var photo: UIImage?
     var rating: FeedbackRating?
+    var onEventTap: () -> Void
     var onFailedTap: () -> Void
     var onRate: (FeedbackRating) -> Void
 
@@ -284,7 +456,21 @@ private struct MessageRow: View {
     var body: some View {
         switch message.role {
         case .event:
-            EventLine(text: message.content)
+            Button(action: onEventTap) {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                    Text(message.content)
+                    Image(systemName: "chevron.right").imageScale(.small)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .background(Warmth.soft, in: Capsule())
+            }
+            .buttonStyle(.pressableCard)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("talk.saved")
         case .user:
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(alignment: .center, spacing: 6) {
@@ -294,11 +480,30 @@ private struct MessageRow: View {
                             .foregroundStyle(.red)
                             .accessibilityHidden(true)
                     }
-                    Text(message.content)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if message.hadPhoto {
+                            Color.clear.frame(width: 0, height: 0).task(id: message.id) {
+                                photo = model.chatPhotos.load(message.id).flatMap(UIImage.init)
+                            }
+                        }
+                        if let photo {
+                            Image(uiImage: photo)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: 220, maxHeight: 260)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .padding(.horizontal, -6)
+                                .accessibilityLabel(Text("Photo"))
+                                .accessibilityIdentifier("talk.photo.sent")
+                        } else if message.hadPhoto {
+                            Label("Photo", systemImage: "photo").font(.footnote).foregroundStyle(.secondary)
+                        }
+                        if !message.content.isEmpty { Text(message.content) }
+                    }
                         .lineSpacing(3)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(Color.accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(Warmth.mainSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .textSelection(.enabled)
                 }
                 if message.status == .failed {
@@ -337,6 +542,48 @@ private struct MessageRow: View {
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: rating)
         }
+    }
+}
+
+/// The records behind a "Saved to …" line.
+private struct SavedFromTalkView: View {
+    var message: StoredMessage
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var entries: [RecordEntry]?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let entries {
+                    if entries.count == 1 {
+                        EntryDetailView(entryID: entries[0].id)
+                    } else if entries.isEmpty {
+                        EmptyStateView(text: "This record no longer exists.")
+                    } else {
+                        List(entries) { entry in
+                            NavigationLink(value: entry) {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(entry.body).lineLimit(2)
+                                        if !entry.facts.isEmpty {
+                                            Text(verbatim: entry.facts).font(.footnote).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                } icon: { Image(systemName: entry.category.symbol).foregroundStyle(entry.category.tint) }
+                            }
+                            .listRowBackground(Warmth.card)
+                        }
+                        .warmPage()
+                        .navigationTitle(Text(message.content))
+                        .navigationBarTitleDisplayMode(.inline)
+                    }
+                }
+            }
+            .navigationDestination(for: RecordEntry.self) { EntryDetailView(entryID: $0.id) }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+        }
+        .task(id: model.revision) { entries = (try? model.database.entries(savedWith: message.id)) ?? [] }
     }
 }
 

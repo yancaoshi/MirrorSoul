@@ -109,6 +109,23 @@ final class AppDatabase: @unchecked Sendable {
                 VALUES ('reminders', 'reminders', 'reminders', 'bell', 'builtin', 8, ?)
                 """, arguments: [Date().unixMillis])
         }
+        // That a message had a photo, never the photo.
+        migrator.registerMigration("v5-had-photo") { db in
+            try db.execute(sql: "ALTER TABLE messages ADD COLUMN had_photo INTEGER NOT NULL DEFAULT 0")
+        }
+        // Five categories; what a record is about became tags (PRD C2). Nothing is deleted.
+        migrator.registerMigration("v6-tags") { db in
+            try db.execute(sql: "ALTER TABLE entries ADD COLUMN tags TEXT")
+            try db.execute(sql: """
+                INSERT OR IGNORE INTO categories (id, key, name, icon, origin, sort, created_at)
+                VALUES ('notes', 'notes', 'notes', 'note.text', 'builtin', 9, ?)
+                """, arguments: [Date().unixMillis])
+            for (old, new) in RecordCategory.retired {
+                try db.execute(sql: "UPDATE entries SET category_id = ?, tags = ? WHERE category_id = ?",
+                               arguments: [new.category.rawValue, Tags.json([new.tag]), old])
+                try db.execute(sql: "DELETE FROM categories WHERE id = ?", arguments: [old])
+            }
+        }
         return migrator
     }
 
@@ -139,6 +156,13 @@ final class AppDatabase: @unchecked Sendable {
                 rows = try Row.fetchAll(db, sql: "SELECT * FROM entries ORDER BY occurred_at DESC, id DESC")
             }
             return rows.map(Self.entry(from:))
+        }
+    }
+
+    /// Records saved from Talk, by the "Saved to …" line they belong to.
+    func entries(savedWith messageID: String) throws -> [RecordEntry] {
+        try dbQueue.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM entries WHERE source_message_id = ? ORDER BY rowid", arguments: [messageID]).map(Self.entry(from:))
         }
     }
 
@@ -181,19 +205,21 @@ final class AppDatabase: @unchecked Sendable {
                 sourceMessageID: sourceMessageID,
                 captureID: captureID,
                 createdAt: now,
-                updatedAt: now
+                updatedAt: now,
+                tags: Tags.clean(draft.tags)
             )
         }
         try dbQueue.write { db in
             for entry in entries {
                 try db.execute(
                     sql: """
-                    INSERT INTO entries (id, category_id, title, body, data, occurred_at, tz_offset_min, source, source_message_id, capture_id, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO entries (id, category_id, title, body, data, occurred_at, tz_offset_min, source, source_message_id, capture_id, created_at, updated_at, tags)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     arguments: [entry.id, entry.category.rawValue, entry.title, entry.body, entry.data,
                                 entry.occurredAt.unixMillis, entry.tzOffsetMinutes, entry.source.rawValue,
-                                entry.sourceMessageID, entry.captureID, entry.createdAt.unixMillis, entry.updatedAt.unixMillis]
+                                entry.sourceMessageID, entry.captureID, entry.createdAt.unixMillis, entry.updatedAt.unixMillis,
+                                Tags.json(entry.tags)]
                 )
             }
         }
@@ -209,8 +235,11 @@ final class AppDatabase: @unchecked Sendable {
 
     /// `data` nil means "read the columns from the text again".
     func updateEntry(id: String, body: String, category: RecordCategory, data: String? = nil, occurredAt: Date? = nil,
-                     now: Date = Date()) throws {
+                     tags: [String]? = nil, now: Date = Date()) throws {
         try dbQueue.write { db in
+            if let tags {
+                try db.execute(sql: "UPDATE entries SET tags = ? WHERE id = ?", arguments: [Tags.json(Tags.clean(tags)), id])
+            }
             if let occurredAt {
                 try db.execute(sql: "UPDATE entries SET occurred_at = ?, tz_offset_min = ? WHERE id = ?",
                                arguments: [occurredAt.unixMillis, TimeZone.current.secondsFromGMT(for: occurredAt) / 60, id])
@@ -219,6 +248,13 @@ final class AppDatabase: @unchecked Sendable {
                 sql: "UPDATE entries SET body = ?, category_id = ?, data = ?, updated_at = ? WHERE id = ?",
                 arguments: [body.trimmingCharacters(in: .whitespacesAndNewlines), category.rawValue, data, now.unixMillis, id]
             )
+        }
+    }
+
+    /// The conversation line that leads to a record.
+    func link(entryID: String, toMessage messageID: String) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE entries SET source_message_id = ? WHERE id = ?", arguments: [messageID, entryID])
         }
     }
 
@@ -249,7 +285,8 @@ final class AppDatabase: @unchecked Sendable {
             sourceMessageID: row["source_message_id"],
             captureID: row["capture_id"],
             createdAt: Date(unixMillis: created),
-            updatedAt: Date(unixMillis: updated)
+            updatedAt: Date(unixMillis: updated),
+            tags: Tags.decode(row["tags"])
         )
     }
 
@@ -271,12 +308,13 @@ final class AppDatabase: @unchecked Sendable {
     }
 
     @discardableResult
-    func addMessage(role: ChatRole, content: String, face: MirrorFace?, status: MessageStatus = .ok, now: Date = Date()) throws -> StoredMessage {
-        let message = StoredMessage(id: UUIDv7.make(date: now), role: role, content: content, face: face, status: status, createdAt: now)
+    func addMessage(role: ChatRole, content: String, face: MirrorFace?, status: MessageStatus = .ok, hadPhoto: Bool = false,
+                    now: Date = Date()) throws -> StoredMessage {
+        let message = StoredMessage(id: UUIDv7.make(date: now), role: role, content: content, face: face, status: status, createdAt: now, hadPhoto: hadPhoto)
         try dbQueue.write { db in
             try db.execute(
-                sql: "INSERT INTO messages (id, conversation_id, role, content, face, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                arguments: [message.id, Self.mainConversationID, role.rawValue, content, face?.rawValue, status.rawValue, now.unixMillis]
+                sql: "INSERT INTO messages (id, conversation_id, role, content, face, status, created_at, had_photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                arguments: [message.id, Self.mainConversationID, role.rawValue, content, face?.rawValue, status.rawValue, now.unixMillis, hadPhoto]
             )
             try db.execute(sql: "UPDATE conversations SET updated_at = ? WHERE id = ?", arguments: [now.unixMillis, Self.mainConversationID])
         }
@@ -295,6 +333,14 @@ final class AppDatabase: @unchecked Sendable {
         }
     }
 
+    /// Everything said before `limit`, or all of it. Records drawn from it stay.
+    func clearMessages(before limit: Date?) throws -> Int {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM messages WHERE created_at < ?", arguments: [limit?.unixMillis ?? Int64.max])
+            return db.changesCount
+        }
+    }
+
     private static func message(from row: Row) -> StoredMessage {
         let roleRaw: String = row["role"]
         let faceRaw: String? = row["face"]
@@ -306,7 +352,8 @@ final class AppDatabase: @unchecked Sendable {
             content: row["content"],
             face: faceRaw.flatMap(MirrorFace.init(rawValue:)),
             status: MessageStatus(rawValue: statusRaw) ?? .ok,
-            createdAt: Date(unixMillis: created)
+            createdAt: Date(unixMillis: created),
+            hadPhoto: row["had_photo"]
         )
     }
 

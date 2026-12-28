@@ -1,9 +1,9 @@
 import Charts
 import SwiftUI
 
-/// Statistics of one category (UI_SPEC §4.4e). Ledger: money. Everything else: whatever numbers were said.
+/// Statistics of one category, shelf or tag (UI_SPEC §4.4e). Ledger: money. Everything else: whatever numbers were said.
 struct StatsView: View {
-    var category: RecordCategory
+    var scope: RecordScope
 
     @Environment(AppModel.self) private var model
     @AppStorage(AppConfig.Keys.statsPeriod) private var period: RecordPeriod = .month
@@ -26,10 +26,14 @@ struct StatsView: View {
                     withAnimation(.smooth) { anchor = Date() }
                 }
                 VStack(spacing: 14) {
-                    EarlierRecordsCard(category: category)
-                    if category == .ledger {
+                    if let category = scope.category { EarlierRecordsCard(category: category) }
+                    if scope.category == .ledger {
                         MoneyStats(entries: entries, interval: interval, period: period)
                     } else {
+                        // A shelf can hold money too: what a trip cost.
+                        if entries.contains(where: { $0.category == .ledger && $0.ledger.amount != nil }) {
+                            MoneyStats(entries: entries.filter { $0.category == .ledger }, interval: interval, period: period)
+                        }
                         let catalog = model.measureCatalog
                         let series = Stats.series(in: entries, catalog: catalog)
                         if let suggestion = MergeSuggestion.find(in: series, catalog: catalog) {
@@ -38,9 +42,9 @@ struct StatsView: View {
                         ForEach(Stats.grouped(series), id: \.first?.id) { group in
                             Group {
                                 switch group[0].kind {
-                                case .sum: SumCard(series: group[0], interval: interval, period: period, tint: category.tint)
-                                case .level: LevelCard(group: group, interval: interval, period: period, tint: category.tint)
-                                case .label: LabelCard(series: group[0], interval: interval, tint: category.tint)
+                                case .sum: SumCard(series: group[0], interval: interval, period: period, tint: scope.tint)
+                                case .level: LevelCard(group: group, interval: interval, period: period, tint: scope.tint)
+                                case .label: LabelCard(series: group[0], interval: interval, tint: scope.tint)
                                 }
                             }
                             .contextMenu { splitButtons(group, catalog) }
@@ -54,7 +58,7 @@ struct StatsView: View {
         .background(Warmth.background.ignoresSafeArea())
         .sensoryFeedback(.selection, trigger: period)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: interval.start)
-        .task(id: model.revision) { entries = (try? model.database.entries(in: category)) ?? [] }
+        .task(id: model.revision) { entries = (try? scope.entries(in: model.database)) ?? [] }
     }
 
     /// Only for a card that holds merged names.

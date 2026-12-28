@@ -40,6 +40,9 @@ enum AppConfig {
         static let lastCheckInAt = "ms.lastCheckInAt"
         static let paper = "ms.journal.paper"
         static let statsPeriod = "ms.stats.period"
+        static let chatKeeping = "ms.chat.keepDays"
+        static let backupChat = "ms.backup.chat"
+        static let jotHinted = "ms.jot.hinted"
     }
 
     enum BYOK {
